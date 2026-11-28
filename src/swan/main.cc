@@ -40,7 +40,6 @@ struct AppState {
 	int windowHeight = -1;
 	bool framebufferSizeDirty = true;
 
-	ImGuiIO imguiIo;
 	Swan::CPtr<SDL_Window, SDL_DestroyWindow> window;
 	SDL_GLContext glContext;
 	steady_clock::time_point prevFrameTime;
@@ -64,11 +63,12 @@ static void onFramebufferSizeChanged(AppState *state)
 		// but that doesn't seem to work?
 		ImGui::GetStyle().ScaleAllSizes(1);
 		ImGui::GetStyle().FontScaleDpi = 1;
-		state->imguiIo.Fonts->ClearFonts();
-		state->imguiIo.FontGlobalScale = 1.0;
-		state->imguiIo.Fonts->AddFontFromFileTTF(
+		auto &io = ImGui::GetIO();
+		io.Fonts->ClearFonts();
+		io.FontGlobalScale = 1.0;
+		io.Fonts->AddFontFromFileTTF(
 			"assets/NotoSans-Regular.ttf", 17);
-		state->imguiIo.Fonts->Build();
+		io.Fonts->Build();
 	}
 
 	int width, height;
@@ -251,10 +251,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
-	state->imguiIo = ImGui::GetIO();
-	state->imguiIo.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-	state->imguiIo.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
-	state->imguiIo.IniFilename = nullptr;
+	auto &io = ImGui::GetIO();
+	io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+	io.IniFilename = nullptr;
 
 #ifndef SWAN_HEADLESS
 	ImGui_ImplSDL3_InitForOpenGL(state->window.get(), state->glContext);
@@ -315,6 +314,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
 {
 	auto state = (AppState *)appstate;
 	ImGui_ImplSDL3_ProcessEvent(event);
+	auto &io = ImGui::GetIO();
 
 	switch (event->type) {
 	case SDL_EVENT_QUIT:
@@ -330,31 +330,31 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
 		return SDL_APP_CONTINUE;
 
 	case SDL_EVENT_KEY_DOWN:
-		if (!state->imguiIo.WantCaptureKeyboard && !event->key.repeat) {
+		if (!io.WantCaptureKeyboard && !event->key.repeat) {
 			state->game->inputs().onKeyDown(event->key.scancode);
 		}
 		return SDL_APP_CONTINUE;
 
 	case SDL_EVENT_KEY_UP:
-		if (!state->imguiIo.WantCaptureKeyboard) {
+		if (!io.WantCaptureKeyboard) {
 			state->game->inputs().onKeyUp(event->key.scancode);
 		}
 		return SDL_APP_CONTINUE;
 
 	case SDL_EVENT_MOUSE_BUTTON_DOWN:
-		if (!state->imguiIo.WantCaptureMouse) {
+		if (!io.WantCaptureMouse) {
 			state->game->inputs().onMouseDown(event->button.button);
 		}
 		return SDL_APP_CONTINUE;
 
 	case SDL_EVENT_MOUSE_BUTTON_UP:
-		if (!state->imguiIo.WantCaptureMouse) {
+		if (!io.WantCaptureMouse) {
 			state->game->inputs().onMouseUp(event->button.button);
 		}
 		return SDL_APP_CONTINUE;
 
 	case SDL_EVENT_MOUSE_MOTION:
-		if (!state->imguiIo.WantCaptureMouse) {
+		if (!io.WantCaptureMouse) {
 			state->game->onMouseMove(
 				event->motion.x * state->pixelRatio,
 				event->motion.y * state->pixelRatio);
@@ -362,7 +362,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
 		return SDL_APP_CONTINUE;
 
 	case SDL_EVENT_MOUSE_WHEEL:
-		if (!state->imguiIo.WantCaptureMouse) {
+		if (!io.WantCaptureMouse) {
 			state->game->onScrollWheel(event->wheel.y);
 		}
 		return SDL_APP_CONTINUE;
