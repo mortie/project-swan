@@ -87,6 +87,9 @@ static void onFramebufferSizeChanged(AppState *state)
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 {
+	auto state = new AppState();
+	*appstate = (void *)state;
+
 	if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
 		Swan::panic << "Failed to create window: " << SDL_GetError();
 		return SDL_APP_FAILURE;
@@ -198,8 +201,6 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 		return SDL_APP_FAILURE;
 	}
 
-	auto state = new AppState();
-	*appstate = (void *)state;
 	state->thumbnailPath = thumbnailPath;
 
 #ifndef SWAN_HEADLESS

@@ -1,5 +1,9 @@
 [["core::crafting"]]
 inputs = [[1, "core::stick"]]
+output = [1, "core::bucket"]
+
+[["core::crafting"]]
+inputs = [[1, "core::stick"]]
 output = [1, "core::wood-pole"]
 
 [["core::crafting"]]

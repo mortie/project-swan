@@ -75,6 +75,16 @@ void ItemStackEntity::onDespawn(Swan::Ctx &ctx)
 	}
 }
 
+void ItemStackEntity::drawDebug(Swan::Ctx &ctx)
+{
+	if (!item_) {
+		return;
+	}
+
+	ImGui::Text("Item: %s", item_->name.c_str());
+	ImGui::Text("Item ID: %d", item_->id);
+}
+
 void ItemStackEntity::serialize(Swan::Ctx &ctx, capnp::MessageBuilder &mb)
 {
 	auto w = mb.initRoot<proto::ItemStackEntity>();

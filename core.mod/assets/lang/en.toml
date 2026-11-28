@@ -67,3 +67,6 @@ potato-bush = "Potato Bush"
 workbench = "Workbench"
 burner-generator = "Burner Generator"
 incandescent-lamp = "Incandescent Lamp"
+
+bucket = "Bucket"
+water-bucket = "Water Bucket"

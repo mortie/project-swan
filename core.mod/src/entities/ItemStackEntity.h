@@ -27,6 +27,7 @@ public:
 	void update(Swan::Ctx &ctx, float dt) override;
 	void tick(Swan::Ctx &ctx, float dt) override;
 	void onDespawn(Swan::Ctx &ctx) override;
+	void drawDebug(Swan::Ctx &ctx) override;
 
 	void serialize(Swan::Ctx &ctx, capnp::MessageBuilder &mb) override;
 	void deserialize(Swan::Ctx &ctx, capnp::MessageReader &mr) override;

@@ -399,13 +399,24 @@ void FluidSystemImpl::setGridInTile(TilePos pos, const Fluid::ID *data)
 	chunk.setFluidModified();
 	auto rpos = chunkRelPos(pos);
 
+	FluidPos fluidPos = pos.as<int64_t>() * FLUID_RESOLUTION;
+
 	auto startX = rpos.x * FLUID_RESOLUTION;
 	auto startY = rpos.y * FLUID_RESOLUTION;
 	auto dataptr = data;
-	for (int y = startY; y < startY + FLUID_RESOLUTION; ++y) {
-		auto *row = chunk.getFluidData() + (y * CHUNK_WIDTH * FLUID_RESOLUTION);
+	for (int y = 0; y < FLUID_RESOLUTION; ++y) {
+		auto *row = chunk.getFluidData() + ((startY + y) * CHUNK_WIDTH * FLUID_RESOLUTION);
 		memcpy(row + startX, dataptr, FLUID_RESOLUTION);
 		dataptr += FLUID_RESOLUTION;
+
+		for (int x = -1; x < FLUID_RESOLUTION + 1; ++x) {
+			triggerUpdate(fluidPos.add(x, y));
+		}
+	}
+
+	for (int x = -1; x < FLUID_RESOLUTION + 1; ++x) {
+		triggerUpdate(fluidPos.add(x, -1));
+		triggerUpdate(fluidPos.add(x, FLUID_RESOLUTION + 1));
 	}
 }
 

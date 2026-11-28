@@ -4,6 +4,17 @@
 
 namespace Swan {
 
+bool Inventory::hasFreeSlot()
+{
+	for (auto &slot: content()) {
+		if (slot.empty()) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
 void Inventory::renderTooltip(
 	Ctx &ctx, Cygnet::Renderer &rnd,
 	Vec2 pos, int slot)

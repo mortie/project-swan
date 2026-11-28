@@ -19,6 +19,7 @@ namespace Swan {
 
 class WorldPlane;
 using FluidInTile = std::array<Fluid::ID, FLUID_RESOLUTION * FLUID_RESOLUTION>;
+constexpr Fluid::ID FLUID_ID_MASK = 0x3f;
 
 class FluidSystemImpl {
 public:

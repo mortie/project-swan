@@ -57,6 +57,8 @@ struct Inventory {
 		return insertSided(dir, stack);
 	}
 
+	bool hasFreeSlot();
+
 	virtual void renderTooltip(
 		Ctx &ctx, Cygnet::Renderer &rnd,
 		Vec2 pos, int slot);

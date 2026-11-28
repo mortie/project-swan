@@ -18,6 +18,7 @@
 #include "traits/items.h"
 #include "world/aqueduct.h"
 #include "world/bonfire.h"
+#include "world/bucket.h"
 #include "world/burner-generator.h"
 #include "world/chest.h"
 #include "world/clay.h"
@@ -185,6 +186,9 @@ public:
 		registerScorchbloomTorch(*this);
 		registerTree(*this);
 		registerWorkbench(*this);
+
+		registerEmptyBucket(*this);
+		registerFluidBucket(*this, "water");
 
 		registerItem({
 			.name = "axe",
