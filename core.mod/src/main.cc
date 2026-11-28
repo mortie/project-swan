@@ -189,6 +189,7 @@ public:
 
 		registerEmptyBucket(*this);
 		registerFluidBucket(*this, "water");
+		registerFluidBucket(*this, "oil");
 
 		registerItem({
 			.name = "axe",
