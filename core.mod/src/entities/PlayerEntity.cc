@@ -1128,7 +1128,7 @@ void PlayerEntity::handlePhysics(Swan::Ctx &ctx, float dt)
 		}
 
 		if (inFluid_ && !oldInFluid) {
-			ctx.game.playSound(sounds::misc__splash);
+			ctx.game.playSound(sounds::misc__splash, 0.25);
 			for (int i = 0; i < 60; ++i) {
 				ctx.game.spawnParticle({
 					.pos = fluidCenterPos + Swan::Vec2{
@@ -1145,7 +1145,7 @@ void PlayerEntity::handlePhysics(Swan::Ctx &ctx, float dt)
 			}
 		}
 		else if (!inFluid_ && oldInFluid) {
-			ctx.game.playSound(sounds::misc__splashShort);
+			ctx.game.playSound(sounds::misc__splashShort, 0.25);
 			for (int i = 0; i < 40; ++i) {
 				ctx.game.spawnParticle({
 					.pos = fluidBottomPos + Swan::Vec2{
