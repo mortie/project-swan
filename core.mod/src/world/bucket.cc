@@ -59,7 +59,6 @@ static bool onActivateEmpty(Swan::Ctx &ctx, Swan::Item::ActivateMeta meta)
 
 			// Check if we can find a bucket for the given fluid
 			Swan::Fluid &fluid = ctx.world.getFluidByID(fluidID);
-			Swan::info << "@x=" << x << ",y=" << y << ": Found fluid '" << fluid.name << "' aka " << int(fluidID);
 			Swan::Item &bucketItem = ctx.world.getItem(Swan::cat(fluid.name, "-bucket::1"));
 			if (bucketItem.id == Swan::WorldData::INVALID_TILE_ID) {
 				continue;
