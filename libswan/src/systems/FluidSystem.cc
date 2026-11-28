@@ -527,6 +527,10 @@ void FluidSystemImpl::update(float dt)
 			continue;
 		}
 
+		if (!nearbyY.isSolid() && particle.vel.y > 0.1) {
+			particle.vel.y = 0.1;
+		}
+
 		if (vx != 0 && nearbyX.isSolid()) {
 			particle.vel.x *= -1;
 		}

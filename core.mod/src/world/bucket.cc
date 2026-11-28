@@ -1,3 +1,4 @@
+#include "data/sounds.h"
 #include "swan/constants.h"
 #include <swan/swan.h>
 
@@ -87,6 +88,7 @@ done:
 		inventory->insert({item, 1});
 	}
 
+	ctx.game.playSound(sounds::misc__splashShort, meta.cursor);
 	return true;
 }
 
@@ -124,6 +126,8 @@ static bool onActivateNonEmpty(Swan::Ctx &ctx, Swan::Item::ActivateMeta meta, in
 				Swan::randfloat(-0.1, 0.1)),
 			fluidID);
 	}
+
+	ctx.game.playSound(sounds::misc__splashShort, meta.cursor);
 	return true;
 }
 
