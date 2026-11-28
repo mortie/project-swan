@@ -157,7 +157,7 @@ void registerTerrain(Swan::Mod &mod)
 	registerOutcrop(mod, {
 		.name = "sulphur-outcrop",
 		.image = "core::tiles/geo/sulphur-outcrop",
-		.droppedItem = "core::sulphur",
+		.onBreak = dropRandomItemCount<"core::sulphur">,
 	});
 }
 
