@@ -264,6 +264,9 @@ void BonfireTileEntity::deserialize(Swan::Ctx &ctx, capnp::MessageReader &mr)
 			burn.inputs.back().deserialize(ctx, input);
 		}
 	}
+
+	crucible_.kind = (CrucibleKind)r.getCrucibleKind();
+	crucible_.fill = r.getCrucibleFill();
 }
 
 void BonfireTileEntity::activateCrucible(Swan::Ctx &ctx, Swan::ItemStack &stack)
@@ -277,14 +280,25 @@ void BonfireTileEntity::activateCrucible(Swan::Ctx &ctx, Swan::ItemStack &stack)
 		return;
 	}
 
+	const char *recipeKind = "";
+	switch (crucible_.kind) {
+	case CrucibleKind::EMPTY:
+		recipeKind = "core::smelting";
+		break;
+	case CrucibleKind::WATER:
+		recipeKind = "core::boiling";
+		break;
+	}
+
 	bool compatible = false;
-	for (auto &recipe: ctx.world.getRecipes("core::smelting")) {
+	for (auto &recipe: ctx.world.getRecipes(recipeKind)) {
 		bool complete = true;
 		for (auto &input: recipe.inputs) {
 			int count = 0;
 			if (input.item() == stack.item()) {
 				count += 1;
 			}
+
 			auto it = crucible_.itemCounts.find(input.item());
 			if (it != crucible_.itemCounts.end()) {
 				count += it->second;

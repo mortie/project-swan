@@ -2,3 +2,4 @@
 lit = ["./lit.png"]
 unlit = ["./unlit.png"]
 crucibled = ["./crucibled.png"]
+water-crucibled = ["./water-crucibled.png"]

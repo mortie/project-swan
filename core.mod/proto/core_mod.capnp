@@ -70,6 +70,8 @@ struct SpiderEntity {
 struct BonfireTileEntity {
 	tileEntity @0 :TileEntity;
 	ongoing @1 :List(OngoingBurn);
+	crucibleKind @2 :UInt8;
+	crucibleFill @3 :UInt8;
 
 	struct OngoingBurn {
 		inputs @0 :List(EntityRef);

@@ -4,9 +4,9 @@
 
 namespace CoreMod {
 
-void dropItem(
+Swan::EntityRef dropItem(
 	Swan::Ctx &ctx, Swan::TilePos pos, Swan::Item &item);
-void dropItem(
+Swan::EntityRef dropItem(
 	Swan::Ctx &ctx, Swan::TilePos pos, const std::string &item);
 void breakTileAndDropItem(Swan::Ctx &ctx, Swan::TilePos pos);
 

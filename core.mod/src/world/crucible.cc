@@ -115,6 +115,7 @@ static bool onActivateNonEmpty(Swan::Ctx &ctx, Swan::Item::ActivateMeta meta)
 	if (!fill) {
 		return false;
 	}
+
 	auto *item = meta.stack.item();
 	auto traits = dynamic_cast<FilledBucketTraits *>(item->traits.get());
 	meta.stack.take(meta.stack.count());

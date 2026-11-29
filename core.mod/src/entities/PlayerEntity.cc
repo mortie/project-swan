@@ -916,25 +916,7 @@ void PlayerEntity::onRightClick(Swan::Ctx &ctx, Swan::Vec2 lookPos)
 		? inventory_.content_[ui_.selectedInventorySlot]
 		: heldStack_;
 
-	// First priority: activate the item if possible
-	if (!stack.empty()) {
-		Swan::Item &item = *stack.item();
-
-		if (item.onActivate) {
-			Swan::Item::ActivateMeta meta = {
-				.activator = ctx.plane.entities().current(),
-				.stack = stack,
-				.direction = lookVector_.norm(),
-				.cursor = breakPos_,
-			};
-			if (item.onActivate(ctx, meta)) {
-				interactTimer_ = 0.5;
-				return;
-			}
-		}
-	}
-
-	// Second priority: activate the hovered tile
+	// First priority: activate the hovered tile
 	Swan::Tile &hoveredTile = ctx.plane.tiles().get(breakPos_);
 	if (hoveredTile.more->onActivate) {
 		auto &stack = [&]() -> Swan::ItemStack & {
@@ -951,6 +933,24 @@ void PlayerEntity::onRightClick(Swan::Ctx &ctx, Swan::Vec2 lookPos)
 		if (hoveredTile.more->onActivate(ctx, breakPos_, meta)) {
 			interactTimer_ = 0.5;
 			return;
+		}
+	}
+
+	// Second priority: activate the item if possible
+	if (!stack.empty()) {
+		Swan::Item &item = *stack.item();
+
+		if (item.onActivate) {
+			Swan::Item::ActivateMeta meta = {
+				.activator = ctx.plane.entities().current(),
+				.stack = stack,
+				.direction = lookVector_.norm(),
+				.cursor = breakPos_,
+			};
+			if (item.onActivate(ctx, meta)) {
+				interactTimer_ = 0.5;
+				return;
+			}
 		}
 	}
 

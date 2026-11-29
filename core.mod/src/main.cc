@@ -319,6 +319,7 @@ public:
 		registerRecipeKind("workbench");
 		registerRecipeKind("burning");
 		registerRecipeKind("smelting");
+		registerRecipeKind("boiling");
 
 		// Load recipes from toml
 		auto recipes = loadToml("recipes");

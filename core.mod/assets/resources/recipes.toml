@@ -137,3 +137,7 @@ output = [2, "core::copper"]
 [["core::smelting"]]
 inputs = [[2, "core::sand-pile"]]
 output = [1, "core::glass"]
+
+[["core::boiling"]]
+inputs = [[1, "core::potato"]]
+output = [1, "core::cooked-potato"]

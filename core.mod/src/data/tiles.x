@@ -8,6 +8,7 @@ X(background, "core::background");
 X(bonfire, "core::bonfire");
 X(bonfire__crucibled, "core::bonfire::crucibled");
 X(bonfire__lit, "core::bonfire::lit");
+X(bonfire__waterCrucibled, "core::bonfire::water-crucibled");
 X(boulder, "core::boulder");
 X(burnerGenerator, "core::burner-generator");
 X(chest, "core::chest");

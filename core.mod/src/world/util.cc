@@ -7,17 +7,17 @@
 
 namespace CoreMod {
 
-void dropItem(
+Swan::EntityRef dropItem(
 	Swan::Ctx &ctx, Swan::TilePos pos, Swan::Item &item)
 {
-	ctx.plane.entities().spawn<ItemStackEntity>(
+	return ctx.plane.entities().spawn<ItemStackEntity>(
 		(Swan::Vec2)pos + Swan::Vec2{0.5, 0.5}, item);
 }
 
-void dropItem(
+Swan::EntityRef dropItem(
 	Swan::Ctx &ctx, Swan::TilePos pos, const std::string &item)
 {
-	dropItem(ctx, pos, ctx.world.getItem(item));
+	return dropItem(ctx, pos, ctx.world.getItem(item));
 }
 
 void breakTileAndDropItem(Swan::Ctx &ctx, Swan::TilePos pos)
