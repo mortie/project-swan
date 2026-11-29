@@ -27,7 +27,7 @@ jobs:
           build-essential git make ninja-build nasm pkg-config patchelf python3
           libz-dev libwayland-dev libx11-dev libxrandr-dev libxinerama-dev
           libxcursor-dev libxi-dev libxkbcommon-dev mesa-common-dev libgles-dev
-          libasound-dev
+          libasound-dev libusb-1.0-0-dev libudev-dev libdbus-1-dev libpipewire-0.3-dev
         version: 1.0
 
     - name: Cache build env
@@ -36,10 +36,6 @@ jobs:
       with:
         path: swan-build/linux/pfx
         key: ${{matrix.os}}-build-env-v4
-
-    - name: Create build env
-      if: steps.cache-build-env.outputs.cache-hit != 'true'
-      run: ./swan-build/linux/create-build-env.sh
 
     - name: 'Compile Project: SWAN'
       run: ./swan-build/linux/build-swan.sh "${{steps.ghd.outputs.describe}}"

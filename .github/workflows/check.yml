@@ -24,7 +24,10 @@ jobs:
         submodules: true
     - uses: awalsh128/cache-apt-pkgs-action@v1
       with:
-        packages: build-essential pkg-config cmake clang ${{matrix.pkgs}} libwayland-dev libxkbcommon-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libz-dev mesa-common-dev libgles-dev
+        packages:
+          build-essential pkg-config cmake clang ${{matrix.pkgs}} libwayland-dev libxkbcommon-dev
+          libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libz-dev mesa-common-dev
+          libgles-dev libusb-1.0-0-dev libudev-dev libdbus-1-dev libpipewire-0.3-dev
         version: ${{matrix.os}}-3
     - name: setup
       run: |

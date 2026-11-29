@@ -46,10 +46,20 @@ if get_option('trace')
   add_project_arguments('-DTRACY_ENABLE', language: 'cpp')
 endif
 
-libsdl_sub = subproject('sdl3')
+libsdl_sub = subproject(
+  'sdl3',
+  default_options: [
+    'warning_level=0',
+  ],
+)
 libsdl = libsdl_sub.get_variable('sdl3_dep')
 
-libsdl_net_sub = subproject('sdl3_net')
+libsdl_net_sub = subproject(
+  'sdl3_net',
+  default_options: [
+    'warning_level=0',
+  ],
+)
 libsdl_net = libsdl_net_sub.get_variable('sdl3_net_dep')
 
 if is_headless
