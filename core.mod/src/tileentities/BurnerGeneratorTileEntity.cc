@@ -21,7 +21,7 @@ void BurnerGeneratorTileEntity::tick2(Swan::Ctx &ctx, float dt)
 	if (currentBurnTime_ <= 0) {
 		burnRate_ = 0;
 
-		auto stack = inventory_.stack_.remove(1);
+		auto stack = inventory_.stack_.take(1);
 		if (!stack) {
 			return;
 		}

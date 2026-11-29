@@ -52,7 +52,7 @@ void ItemFanTileEntity::tick(Swan::Ctx &ctx, float dt)
 		return;
 	}
 
-	Swan::ItemStack stack(stackEnt->item(), 1);
+	Swan::ItemStack &stack = stackEnt->stack();
 	stack = inv->insert(dir_.opposite(), stack);
 
 	if (stack.empty()) {

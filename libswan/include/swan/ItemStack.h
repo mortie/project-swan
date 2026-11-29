@@ -21,6 +21,13 @@ public:
 		}
 	}
 
+	ItemStack(Item *item, int count, std::shared_ptr<KeyValueStore> attrs): ItemStack(item, count)
+	{
+		if (!empty()) {
+			attrs_ = std::move(attrs);
+		}
+	}
+
 	ItemStack(): item_(nullptr), count_(0)
 	{}
 
@@ -48,7 +55,7 @@ public:
 	ItemStack insert(ItemStack st);
 
 	// Remove 'count' items from the stack, returning the removed items
-	ItemStack remove(int count);
+	ItemStack take(int count);
 
 	void clear()
 	{
@@ -85,6 +92,11 @@ public:
 	void setAttr(std::string_view key, std::string val);
 	void setAttrInt(std::string_view key, int val);
 	void setAttrFraction(std::string_view key, std::pair<int, int> val);
+
+	const KeyValueStore *attrsPtr()
+	{
+		return attrs_.get();
+	}
 
 private:
 	std::shared_ptr<KeyValueStore> &ensureAttrs();

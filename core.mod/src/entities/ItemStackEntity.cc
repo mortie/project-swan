@@ -11,12 +11,10 @@ static constexpr Swan::BasicPhysicsBody::Props PROPS = {
 static constexpr float DESPAWN_TIME = 5 * 60;
 
 ItemStackEntity::ItemStackEntity(Swan::Ctx &ctx):
-	item_(&ctx.world.invalidItem()),
 	physicsBody_(PROPS)
 {}
 
-ItemStackEntity::ItemStackEntity(
-	Swan::Ctx &ctx, Swan::Vec2 pos, Swan::Item *item):
+ItemStackEntity::ItemStackEntity(Swan::Ctx &ctx, Swan::Vec2 pos, Swan::ItemStack stack):
 	ItemStackEntity(ctx)
 {
 	physicsBody_.body.pos = pos;
@@ -24,39 +22,52 @@ ItemStackEntity::ItemStackEntity(
 		Swan::randfloat(-2.3, 2.3),
 		Swan::randfloat(-2.3, -1.2),
 	};
-	item_ = item;
+	stack_ = std::move(stack);
 	updateLight(ctx);
 }
 
 ItemStackEntity::ItemStackEntity(
-	Swan::Ctx &ctx, Swan::Vec2 pos, Swan::Vec2 vel, Swan::Item *item):
+	Swan::Ctx &ctx, Swan::Vec2 pos, Swan::Vec2 vel, Swan::ItemStack stack):
 	ItemStackEntity(ctx)
 {
 	physicsBody_.body.pos = pos;
 	physicsBody_.vel += vel;
-	item_ = item;
+	stack_ = std::move(stack);
 	updateLight(ctx);
 }
 
 void ItemStackEntity::draw(Swan::Ctx &ctx, Cygnet::Renderer &rnd)
 {
+	if (stack_.empty()) {
+		return;
+	}
+
 	rnd.drawTile({
 		Cygnet::Mat3gf{}
-			.translate({0, item_->yOffset})
+			.translate({0, item().yOffset})
 			.scale({0.5, 0.5})
 			.translate(physicsBody_.body.pos),
-		item_->id,
+		item().id,
 	});
 }
 
 void ItemStackEntity::update(Swan::Ctx &ctx, float dt)
 {
+	if (stack_.empty()) {
+		ctx.plane.entities().despawn(ctx.plane.entities().current());
+		return;
+	}
+
 	physicsBody_.standardForces();
 	physicsBody_.update(ctx, dt);
 }
 
 void ItemStackEntity::tick(Swan::Ctx &ctx, float dt)
 {
+	if (stack_.empty()) {
+		return;
+	}
+
 	lifetime_ += dt;
 	if (lifetime_ >= DESPAWN_TIME) {
 		ctx.plane.entities().despawn(ctx.plane.entities().current());
@@ -77,12 +88,21 @@ void ItemStackEntity::onDespawn(Swan::Ctx &ctx)
 
 void ItemStackEntity::drawDebug(Swan::Ctx &ctx)
 {
-	if (!item_) {
+	if (stack_.empty()) {
 		return;
 	}
 
-	ImGui::Text("Item: %s", item_->name.c_str());
-	ImGui::Text("Item ID: %d", item_->id);
+	ImGui::Text("Item: %s", item().name.c_str());
+	ImGui::Text("Item ID: %d", item().id);
+	if (stack().hasAttrs()) {
+		ImGui::Text("Attrs:");
+		std::string out;
+		for (auto &[k, v]: *stack().attrsPtr()) {
+			ImGui::Text("* %s: %s", k.c_str(), v.data());
+		}
+	} else {
+		ImGui::Text("No attrs.");
+	}
 }
 
 void ItemStackEntity::serialize(Swan::Ctx &ctx, capnp::MessageBuilder &mb)
@@ -90,7 +110,7 @@ void ItemStackEntity::serialize(Swan::Ctx &ctx, capnp::MessageBuilder &mb)
 	auto w = mb.initRoot<proto::ItemStackEntity>();
 	physicsBody_.serialize(w.initBody());
 	w.setLifetime(lifetime_);
-	w.setItem(item_->id);
+	stack_.serialize(w.initStack());
 }
 
 void ItemStackEntity::deserialize(Swan::Ctx &ctx, capnp::MessageReader &mr)
@@ -98,21 +118,21 @@ void ItemStackEntity::deserialize(Swan::Ctx &ctx, capnp::MessageReader &mr)
 	auto r = mr.getRoot<proto::ItemStackEntity>();
 	physicsBody_.deserialize(r.getBody());
 	lifetime_ = r.getLifetime();
-	item_ = &ctx.world.getItemByID(r.getItem());
+	stack_.deserialize(ctx, r.getStack());
 	updateLight(ctx);
 }
 
 void ItemStackEntity::updateLight(Swan::Ctx &ctx)
 {
-	if (light_ && item_->lightLevel <= 0) {
+	if (light_ && item().lightLevel <= 0) {
 		ctx.plane.lights().removeLight(light_->pos, light_->level);
 		light_.reset();
 		return;
 	}
 
 	Swan::TilePos pos = physicsBody_.body.center().as<int>();
-	if (!light_ && item_->lightLevel > 0) {
-		float level = item_->lightLevel / 2;
+	if (!light_ && item().lightLevel > 0) {
+		float level = item().lightLevel / 2;
 		ctx.plane.lights().addLight(pos, level);
 		light_ = Light {
 			.pos = pos,

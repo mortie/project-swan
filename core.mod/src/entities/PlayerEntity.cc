@@ -209,12 +209,8 @@ void PlayerEntity::tick(Swan::Ctx &ctx, float dt)
 			continue;
 		}
 
-		Swan::ItemStack stack{itemStackEnt->item(), 1};
+		Swan::ItemStack &stack = itemStackEnt->stack();
 		stack = inventory_.insert(stack);
-		if (stack.empty()) {
-			ctx.plane.entities().despawn(c.ref);
-			ctx.game.playSound(sounds::misc__snap);
-		}
 		break;
 	}
 }
@@ -988,7 +984,7 @@ void PlayerEntity::onRightClick(Swan::Ctx &ctx, Swan::Vec2 lookPos)
 
 		interactTimer_ = 0.2;
 		if (!ctx.game.debug_.infiniteItems) {
-			stack.remove(1);
+			stack.take(1);
 		}
 		return true;
 	})();
@@ -1012,8 +1008,8 @@ void PlayerEntity::dropItem(Swan::Ctx &ctx)
 	auto direction = lookVector_.norm();
 	auto vel = direction * 10.0;
 
-	auto removed = stack.remove(1);
-	ctx.plane.entities().spawn<ItemStackEntity>(pos, vel, removed.item());
+	auto removed = stack.take(1);
+	ctx.plane.entities().spawn<ItemStackEntity>(pos, vel, removed);
 }
 
 void PlayerEntity::handleInventoryHover(Swan::Ctx &ctx)

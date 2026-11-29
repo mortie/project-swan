@@ -100,10 +100,10 @@ struct InventorySlot {
 		return inventory->insert(stack, slot, slot + 1);
 	}
 
-	ItemStack remove(int n)
+	ItemStack take(int n)
 	{
 		auto stack = get();
-		auto ret = stack.remove(1);
+		auto ret = stack.take(1);
 		set(stack);
 		return ret;
 	}

@@ -77,7 +77,7 @@ ItemStack ItemStack::insert(ItemStack st)
 	return st;
 }
 
-ItemStack ItemStack::remove(int count)
+ItemStack ItemStack::take(int count)
 {
 	if (empty()) {
 		return ItemStack();
@@ -87,11 +87,20 @@ ItemStack ItemStack::remove(int count)
 		count = count_;
 	}
 
+	std::shared_ptr<KeyValueStore> newAttrs;
+	if (attrs_ && count == count_) {
+		newAttrs = std::move(attrs_);
+	} else if (attrs_) {
+		newAttrs = std::make_shared<KeyValueStore>(*attrs_);
+	}
+
 	ItemStack newStack(item_, count);
+	newStack.attrs_ = newAttrs;
 	count_ -= count;
 	if (count_ == 0) {
 		item_ = nullptr;
 	}
+
 
 	return newStack;
 }

@@ -32,7 +32,7 @@ Swan::ItemStack CraftingInventory::take(int slot)
 			}
 
 			if (stack.count() >= needed) {
-				stack.remove(needed);
+				stack.take(needed);
 				inv->set(i, stack);
 				needed = 0;
 				break;

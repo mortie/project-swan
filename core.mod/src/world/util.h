@@ -45,7 +45,7 @@ template<int N>
 bool foodItem(Swan::Ctx &ctx, Swan::Item::ActivateMeta meta)
 {
 	if (healPlayer(ctx, meta.activator, N)) {
-		meta.stack.remove(1);
+		meta.stack.take(1);
 		return true;
 	}
 	return false;

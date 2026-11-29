@@ -16,7 +16,7 @@ bool activateClay(Swan::Ctx &ctx, Swan::TilePos pos, Swan::Tile::ActivateMeta)
 	}
 
 	auto item = ctx.plane.entities().spawn<ItemStackEntity>(
-		pos.as<float>().add(0.5, -0.3), &ctx.world.getItem("core::clay"));
+		pos.as<float>().add(0.5, -0.3), ctx.world.getItem("core::clay"));
 	item.trait<Swan::PhysicsBodyTrait>()->addVelocity({0, -3.0f});
 	return true;
 }

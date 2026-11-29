@@ -49,7 +49,7 @@ struct FallingTileEntity {
 struct ItemStackEntity {
 	body @0 :BasicPhysicsBody;
 	lifetime @1 :Float32;
-	item @2 :UInt16;
+	stack @2 :ItemStack;
 }
 
 struct PlayerEntity {
@@ -127,11 +127,11 @@ struct ItemPipeTileEntity {
 
 	struct InboxItem {
 		from @0 :Direction;
-		item @1 :UInt16;
+		stack @1 :ItemStack;
 	}
 
 	struct MovingItem {
-		item @0 :UInt16;
+		stack @0 :ItemStack;
 		from @1 :Direction;
 		to @2 :Direction;
 		timer @3 :UInt8;

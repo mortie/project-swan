@@ -9,8 +9,13 @@ class KeyValueStore {
 public:
 	KeyValueStore() = default;
 	KeyValueStore(HashMap<std::string> map): store_(std::move(map)) {}
+	KeyValueStore(KeyValueStore &&) = default;
+	KeyValueStore(const KeyValueStore &) = default;
 
 	static KeyValueStore parse(std::string_view s);
+
+	KeyValueStore &operator=(KeyValueStore &&) = default;
+	KeyValueStore &operator=(const KeyValueStore &) = default;
 
 	bool empty() const { return store_.empty(); }
 	void clear() { store_.clear(); }
@@ -25,6 +30,11 @@ public:
 	std::optional<std::pair<int, int>> getFraction(std::string_view key) const;
 
 	void serialize(std::string &out) const;
+
+	auto begin() { return store_.begin(); }
+	auto begin() const { return store_.begin(); }
+	auto end() { return store_.end(); }
+	auto end() const { return store_.end(); }
 
 private:
 	HashMap<std::string> store_;

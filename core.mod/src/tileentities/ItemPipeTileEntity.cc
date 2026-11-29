@@ -29,7 +29,7 @@ void ItemPipeTileEntity::draw(Swan::Ctx &ctx, Cygnet::Renderer &rnd)
 		Swan::Vec2 pos = Swan::lerp(from, to, frac).add(-0.25, -0.25);
 		rnd.drawTile(Cygnet::RenderLayer::BEHIND, {
 			Cygnet::Mat3gf{}.scale({0.5, 0.5}).translate(pos),
-			item.item->id, 0.8,
+			item.stack.item()->id, 0.8,
 		});
 	}
 }
@@ -79,7 +79,7 @@ void ItemPipeTileEntity::tick2(Swan::Ctx &ctx, float dt)
 		}
 
 		content_.push_back({
-			.item = input.item,
+			.stack = input.stack,
 			.from = input.from,
 			.to = dest.value(),
 		});
@@ -104,7 +104,7 @@ void ItemPipeTileEntity::moveItemOut(Swan::Ctx &ctx, size_t index)
 			return false;
 		}
 
-		Swan::ItemStack stack(item.item, 1);
+		Swan::ItemStack stack = item.stack;
 		stack = inv->insert(item.to.opposite(), stack);
 		return stack.empty();
 	}();
@@ -113,7 +113,7 @@ void ItemPipeTileEntity::moveItemOut(Swan::Ctx &ctx, size_t index)
 		auto entPos = pos.as<float>().add(0.5, 0.5);
 		auto vel = item.to.vec().as<float>() * 2;
 		entPos -= item.to.vec().as<float>() * 0.2;
-		ctx.plane.entities().spawn<ItemStackEntity>(entPos, vel, item.item);
+		ctx.plane.entities().spawn<ItemStackEntity>(entPos, vel, item.stack);
 	}
 }
 
@@ -121,12 +121,12 @@ void ItemPipeTileEntity::onDespawn(Swan::Ctx &ctx)
 {
 	auto pos = tileEntity_.pos.as<float>().add(0.5, 0.5);
 	for (auto &item: content_) {
-		ctx.plane.entities().spawn<ItemStackEntity>(pos, item.item);
+		ctx.plane.entities().spawn<ItemStackEntity>(pos, item.stack);
 	}
 
 	if (inbox_.content_) {
 		ctx.plane.entities().spawn<ItemStackEntity>(
-			pos, inbox_.content_.value().item);
+			pos, inbox_.content_.value().stack);
 	}
 }
 
@@ -138,12 +138,12 @@ void ItemPipeTileEntity::serialize(Swan::Ctx &ctx, capnp::MessageBuilder &mb)
 	if (inbox_.content_) {
 		auto inboxW = w.initInbox();
 		inbox_.content_->from.serialize(inboxW.initFrom());
-		inboxW.setItem(inbox_.content_->item->id);
+		inbox_.content_->stack.serialize(inboxW.initStack());
 	}
 
 	auto contentsW = w.initContents(content_.size());
 	for (size_t i = 0; i < content_.size(); ++i) {
-		contentsW[i].setItem(content_[i].item->id);
+		content_[i].stack.serialize(contentsW[i].initStack());
 		content_[i].from.serialize(contentsW[i].initFrom());
 		content_[i].to.serialize(contentsW[i].initTo());
 		contentsW[i].setTimer(content_[i].timer);
@@ -160,14 +160,14 @@ void ItemPipeTileEntity::deserialize(Swan::Ctx &ctx, capnp::MessageReader &mr)
 		inbox_.content_ = {};
 		auto &inboxContents = *inbox_.content_;
 		inboxContents.from.deserialize(r.getInbox().getFrom());
-		inboxContents.item = &ctx.world.getItemByID(r.getInbox().getItem());
+		inboxContents.stack.deserialize(ctx, r.getInbox().getStack());
 	}
 
 	content_.clear();
 	auto contentsR = r.getContents();
 	content_.resize(contentsR.size());
 	for (size_t i = 0; i < contentsR.size(); ++i) {
-		content_[i].item = &ctx.world.getItemByID(contentsR[i].getItem());
+		content_[i].stack.deserialize(ctx, contentsR[i].getStack());
 		content_[i].from.deserialize(contentsR[i].getFrom());
 		content_[i].to.deserialize(contentsR[i].getTo());
 		content_[i].timer = contentsR[i].getTimer();
@@ -187,12 +187,12 @@ Swan::ItemStack ItemPipeTileEntity::Inbox::insertSided(
 		return stack;
 	}
 
-	auto oneItem = stack.remove(1);
+	auto oneItem = stack.take(1);
 	if (oneItem.empty()) {
 		return stack;
 	}
 
-	content_ = {oneItem.item(), from};
+	content_ = {oneItem, from};
 	return stack;
 }
 

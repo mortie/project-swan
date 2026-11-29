@@ -99,11 +99,11 @@ void BonfireTileEntity::tickBonfire(Swan::Ctx &ctx, float dt)
 			}
 
 			float dir = Swan::randfloat() > 0.5 ? 1 : -1;
-			for (int j = 0; j < burn.output.count(); ++j) {
+			while (!burn.output.empty()) {
 				ctx.plane.entities().spawn<ItemStackEntity>(
 					tileCenter,
 					Swan::Vec2{(Swan::randfloat() * 1 + 2) * dir, -7},
-					burn.output.item());
+					burn.output.take(1));
 				dir *= -1;
 			}
 
@@ -140,7 +140,7 @@ void BonfireTileEntity::tickBonfire(Swan::Ctx &ctx, float dt)
 			continue;
 		}
 
-		items[stack->item()].push_back(found.ref);
+		items[&stack->item()].push_back(found.ref);
 	}
 
 	// Find eligible recipes
@@ -181,6 +181,8 @@ void BonfireTileEntity::tickCrucible(Swan::Ctx &ctx, float dt)
 		return;
 	}
 
+	auto &progress = *crucible_.progress;
+
 	constexpr float temperature = 1;
 	Swan::Vec2 center = Swan::tileCenter(tileEntity_.pos).add(0, -0.05);
 	float particleCount = temperature * Swan::randfloat() * 2;
@@ -201,14 +203,14 @@ void BonfireTileEntity::tickCrucible(Swan::Ctx &ctx, float dt)
 		});
 	}
 
-	crucible_.progress->timer -= dt * temperature;
-	if (crucible_.progress->timer <= 0) {
+	progress.timer -= dt * temperature;
+	if (progress.timer <= 0) {
 		float dir = Swan::randfloat() > 0.5 ? 1 : -1;
-		for (int i = 0; i < crucible_.progress->output.count(); ++i) {
+		while (!progress.output.empty()) {
 			ctx.plane.entities().spawn<ItemStackEntity>(
 				center,
 				Swan::Vec2{(Swan::randfloat() * 2 + 1) * dir, -7},
-				crucible_.progress->output.item());
+				progress.output.take(1));
 			dir *= -1;
 		}
 		crucible_.items.clear();
@@ -299,7 +301,7 @@ void BonfireTileEntity::activateCrucible(Swan::Ctx &ctx, Swan::ItemStack &stack)
 
 		if (complete) {
 			ctx.game.playSound(sounds::misc__snap);
-			auto it = stack.remove(1);
+			auto it = stack.take(1);
 			crucible_.items.push_back(it.item());
 			crucible_.progress = Crucible::Progress {
 				.timer = 4,
@@ -314,7 +316,7 @@ void BonfireTileEntity::activateCrucible(Swan::Ctx &ctx, Swan::ItemStack &stack)
 	}
 
 	ctx.game.playSound(sounds::misc__snap);
-	auto it = stack.remove(1);
+	auto it = stack.take(1);
 	crucible_.items.push_back(it.item());
 	crucible_.itemCounts[it.item()] += 1;
 }

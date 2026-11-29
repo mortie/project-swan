@@ -11,7 +11,7 @@ void dropItem(
 	Swan::Ctx &ctx, Swan::TilePos pos, Swan::Item &item)
 {
 	ctx.plane.entities().spawn<ItemStackEntity>(
-		(Swan::Vec2)pos + Swan::Vec2{0.5, 0.5}, &item);
+		(Swan::Vec2)pos + Swan::Vec2{0.5, 0.5}, item);
 }
 
 void dropItem(
@@ -376,7 +376,7 @@ bool activateShovelable(Swan::Ctx &ctx, Swan::TilePos pos, Swan::Tile::ActivateM
 	auto *droppedItem = tile.more->droppedItem;
 	if (droppedItem) {
 		auto stack = ctx.plane.entities().spawn<ItemStackEntity>(
-			pos.as<float>().add(0.5, -0.3), droppedItem);
+			pos.as<float>().add(0.5, -0.3), Swan::ItemStack{droppedItem, 1});
 		stack.trait<Swan::PhysicsBodyTrait>()->addVelocity({0, -3.0f});
 	}
 

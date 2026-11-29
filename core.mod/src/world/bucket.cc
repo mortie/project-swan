@@ -81,10 +81,9 @@ done:
 	ctx.plane.fluids().setGridInTile(meta.cursor, grid.data());
 
 	if (meta.stack.count() == 1) {
-		meta.stack.remove(1);
-		meta.stack.insert({item, 1});
+		meta.stack = {item, 1};
 	} else {
-		meta.stack.remove(1);
+		meta.stack.take(1);
 		inventory->insert({item, 1});
 	}
 
@@ -110,7 +109,7 @@ static bool onActivateNonEmpty(Swan::Ctx &ctx, Swan::Item::ActivateMeta meta, in
 {
 	auto *item = meta.stack.item();
 	auto traits = dynamic_cast<FilledBucketTraits *>(item->traits.get());
-	meta.stack.remove(meta.stack.count());
+	meta.stack.take(meta.stack.count());
 	meta.stack.insert({
 		&ctx.world.getItem("core::bucket"),
 		1,

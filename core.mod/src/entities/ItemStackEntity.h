@@ -10,8 +10,12 @@ class ItemStackEntity final: public Swan::Entity,
 	public Swan::PhysicsBodyTrait {
 public:
 	ItemStackEntity(Swan::Ctx &ctx);
-	ItemStackEntity(Swan::Ctx &ctx, Swan::Vec2 pos, Swan::Item *item);
-	ItemStackEntity(Swan::Ctx &ctx, Swan::Vec2 pos, Swan::Vec2 vel, Swan::Item *item);
+	ItemStackEntity(Swan::Ctx &ctx, Swan::Vec2 pos, Swan::ItemStack stack);
+	ItemStackEntity(Swan::Ctx &ctx, Swan::Vec2 pos, Swan::Vec2 vel, Swan::ItemStack stack);
+
+	ItemStackEntity(Swan::Ctx &ctx, Swan::Vec2 pos, Swan::Item &item):
+		ItemStackEntity(ctx, pos, Swan::ItemStack{&item, 1})
+	{}
 
 	Swan::Body &get(BodyTrait::Tag) override
 	{
@@ -39,10 +43,8 @@ public:
 			physicsBody_.vel.squareLength() > 0.01 * 0.01);
 	}
 
-	Swan::Item *item()
-	{
-		return item_;
-	}
+	Swan::ItemStack &stack() { return stack_; }
+	Swan::Item &item() { return *stack_.item(); }
 
 	float lifetime_ = 0;
 
@@ -59,7 +61,7 @@ private:
 
 	void updateLight(Swan::Ctx &ctx);
 
-	Swan::Item *item_;
+	Swan::ItemStack stack_;
 	Swan::BasicPhysicsBody physicsBody_;
 	std::optional<Light> light_;
 };

@@ -44,7 +44,7 @@ void registerBonfire(Swan::Mod &mod)
 				return false;
 			}
 
-			meta.stack.remove(1);
+			meta.stack.take(1);
 			ctx.plane.tiles().setID(pos, tiles::bonfire__crucibled);
 			ctx.game.playSound(ctx.world.getSound("@::thud"));
 			return true;

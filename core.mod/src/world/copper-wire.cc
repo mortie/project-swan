@@ -82,7 +82,7 @@ public:
 		auto player = player_.as<PlayerEntity>();
 		auto &inventory = player->get(Swan::InventoryTrait::Tag{});
 		auto stack = inventory.take(copperSlot);
-		stack.remove(1);
+		stack.take(1);
 		inventory.set(copperSlot, stack);
 
 		// Spawn the wire entity properly, then attach it to the power nodes

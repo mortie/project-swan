@@ -205,7 +205,7 @@ public:
 			.name = "dynamite",
 			.image = "core::items/dynamite",
 			.onActivate = [](Swan::Ctx &ctx, Swan::Item::ActivateMeta meta) {
-				meta.stack.remove(1);
+				meta.stack.take(1);
 				auto pos = meta.activator.getBody()->topMid();
 				auto vel = meta.direction * 15;
 				ctx.plane.entities().spawn<DynamiteEntity>(pos, vel);
@@ -294,7 +294,7 @@ public:
 					(ctx.plane.tiles().getID(above) == Swan::WorldData::AIR_TILE_ID);
 				if (plantPotato) {
 					ctx.plane.tiles().setID(above, tiles::potatoBush__0);
-					meta.stack.remove(1);
+					meta.stack.take(1);
 					return true;
 				}
 				return false;

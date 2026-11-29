@@ -34,14 +34,14 @@ public:
 
 private:
 	struct MovingItem {
-		Swan::Item *item;
+		Swan::ItemStack stack;
 		Swan::Direction from;
 		Swan::Direction to;
 		int timer = 0;
 	};
 
 	struct InboxItem {
-		Swan::Item *item;
+		Swan::ItemStack stack;
 		Swan::Direction from;
 	};
 
