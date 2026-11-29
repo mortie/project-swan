@@ -1,5 +1,8 @@
 #pragma once
 
+#pragma GCC diagnostic ignored "-Wunknown-warning-option"
+#pragma GCC diagnostic ignored "-Wc2y-extensions"
+
 namespace testlib {
 
 struct TestFailure {
