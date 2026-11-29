@@ -1,5 +1,6 @@
 #include "WorldData.h"
 #include "Clock.h"
+#include "swan/log.h"
 
 namespace Swan {
 
@@ -322,9 +323,6 @@ void WorldData::buildResources(Cygnet::Renderer &rnd, std::vector<std::string> n
 		item.tile = &tiles_[item.id];
 	}
 
-	// Put all real items after all the tiles
-	nextID = tiles_.size();
-
 	// Load all items which aren't just tiles in disguise.
 	for (auto &mod: mods_) {
 		for (auto &itemBuilder: mod.mod_->items_) {
@@ -346,7 +344,7 @@ void WorldData::buildResources(Cygnet::Renderer &rnd, std::vector<std::string> n
 
 			items_[itemId] = Item(itemId, itemName, itemBuilder);
 			itemsMap_[itemName] = itemId;
-			auto &item = items_.back();
+			auto &item = items_[itemId];
 			item.displayName = mod.lang("items", itemBuilder.name);
 			item.yOffset = yOffset;
 			item.hidden = false;
@@ -356,20 +354,23 @@ void WorldData::buildResources(Cygnet::Renderer &rnd, std::vector<std::string> n
 		}
 	}
 
-	// Prune old names from namesByID
-	for (size_t i = 0; i < namesByID.size(); ++i) {
-		auto &name = namesByID[i];
-		if (!itemsMap_.contains(name) && !tilesMap_.contains(name)) {
-			name = "";
-		}
-	}
-
 	// Add anything we may be missing
 	while (namesByID.size() < tiles_.size() - 2) {
 		namesByID.push_back(tiles_[namesByID.size() + 2].name.string());
 	}
 	while (namesByID.size() < items_.size() - 2) {
 		namesByID.push_back(items_[namesByID.size() + 2].name);
+	}
+
+	// Fix up tile dropped items
+	for (auto &mod: mods_) {
+		for (auto &tileBuilder: mod.mod_->tiles_) {
+			std::string name = cat(mod.name(), "::", tileBuilder.name);
+			Tile &tile = tiles_[tilesMap_[name]];
+			if (tileBuilder.droppedItem) {
+				tile.more->droppedItem = &getItem(tileBuilder.droppedItem.value());
+			}
+		}
 	}
 
 	// Keep it around for later
@@ -467,17 +468,6 @@ void WorldData::buildResources(Cygnet::Renderer &rnd, std::vector<std::string> n
 				.output = output,
 				.kind = recipeBuilder.kind,
 			});
-		}
-	}
-
-	// Fix up tiles.
-	for (auto &mod: mods_) {
-		for (auto &tileBuilder: mod.mod_->tiles_) {
-			std::string name = cat(mod.name(), "::", tileBuilder.name);
-			Tile &tile = tiles_[tilesMap_[name]];
-			if (tileBuilder.droppedItem) {
-				tile.more->droppedItem = &getItem(tileBuilder.droppedItem.value());
-			}
 		}
 	}
 
