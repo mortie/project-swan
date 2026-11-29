@@ -83,7 +83,7 @@ void KeyValueStore::setFraction(std::string_view key, std::pair<int, int> val)
 	set(key, std::move(s));
 }
 
-std::optional<std::string_view> KeyValueStore::get(std::string_view key)
+std::optional<std::string_view> KeyValueStore::get(std::string_view key) const
 {
 	auto it = store_.find(key);
 	if (it == store_.end()) {
@@ -93,7 +93,7 @@ std::optional<std::string_view> KeyValueStore::get(std::string_view key)
 	return it->second;
 }
 
-std::optional<int> KeyValueStore::getInt(std::string_view key)
+std::optional<int> KeyValueStore::getInt(std::string_view key) const
 {
 	auto val = get(key);
 	if (!val) {
@@ -113,7 +113,7 @@ std::optional<int> KeyValueStore::getInt(std::string_view key)
 	return std::atoi(val->data());
 }
 
-std::optional<std::pair<int, int>> KeyValueStore::getFraction(std::string_view key)
+std::optional<std::pair<int, int>> KeyValueStore::getFraction(std::string_view key) const
 {
 	auto val = get(key);
 	if (!val) {
@@ -148,7 +148,7 @@ std::optional<std::pair<int, int>> KeyValueStore::getFraction(std::string_view k
 	return std::pair{numer, denom};
 }
 
-void KeyValueStore::serialize(std::string &out)
+void KeyValueStore::serialize(std::string &out) const
 {
 	std::vector<std::string_view> keys;
 	for (auto &it: store_) {

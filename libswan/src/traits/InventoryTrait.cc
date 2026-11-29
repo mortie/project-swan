@@ -21,7 +21,7 @@ void Inventory::renderTooltip(
 {
 	auto stack = get(slot);
 	if (!stack.empty()) {
-		UI::tooltip(ctx, rnd, pos, stack.item()->displayName);
+		UI::tooltip(ctx, rnd, pos, stack.displayName());
 	}
 }
 

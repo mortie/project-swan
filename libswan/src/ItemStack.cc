@@ -1,9 +1,23 @@
 #include "ItemStack.h"
 
 #include "Item.h"
+#include "KeyValueStore.h"
 #include "World.h"
 
 namespace Swan {
+
+int ItemStack::maxStack() const
+{
+	if (empty()) {
+		return 64;
+	}
+
+	if (hasAttrs()) {
+		return 1;
+	}
+
+	return item()->maxStack;
+}
 
 bool ItemStack::full() const
 {
@@ -14,14 +28,33 @@ bool ItemStack::full() const
 	return count_ >= item_->maxStack;
 }
 
+std::string_view ItemStack::displayName() const
+{
+	if (empty()) {
+		return "";
+	}
+
+	if (attrs_) {
+		if (auto name = attrs_->get("name")) {
+			return *name;
+		}
+	}
+
+	return item_->displayName;
+}
+
 ItemStack ItemStack::insert(ItemStack st)
 {
 	// If this is an empty item stack, just copy over st
 	if (empty()) {
 		item_ = st.item_;
 		count_ = st.count_;
-		st.item_ = nullptr;
-		st.count_ = 0;
+		attrs_ = std::move(st.attrs_);
+		st.clear();
+		return st;
+	}
+
+	if (hasAttrs() || st.hasAttrs()) {
 		return st;
 	}
 
@@ -71,6 +104,14 @@ void ItemStack::serialize(proto::ItemStack::Builder w)
 
 	w.setCount(count_);
 	w.setItem(item_->id);
+
+	if (hasAttrs()) {
+		std::string out;
+		attrs_->serialize(out);
+		if (!out.empty()) {
+			w.setAttrs(out);
+		}
+	}
 }
 
 void ItemStack::deserialize(const Swan::Context &ctx, proto::ItemStack::Reader r)
@@ -83,6 +124,72 @@ void ItemStack::deserialize(const Swan::Context &ctx, proto::ItemStack::Reader r
 
 	count_ = r.getCount();
 	item_ = &ctx.world.getItemByID(r.getItem());
+
+	if (r.hasAttrs() && r.getAttrs().cStr()[0]) {
+		auto kvs = KeyValueStore::parse(r.getAttrs().cStr());
+		if (!kvs.empty()) {
+			attrs_ = std::make_shared<KeyValueStore>(std::move(kvs));
+		}
+	}
+}
+
+std::optional<std::string_view> ItemStack::attr(std::string_view key)
+{
+	if (!hasAttrs()) {
+		return std::nullopt;
+	}
+	return attrs_->get(key);
+}
+
+std::optional<int> ItemStack::attrInt(std::string_view key)
+{
+	if (!hasAttrs()) {
+		return std::nullopt;
+	}
+	return attrs_->getInt(key);
+}
+
+std::optional<std::pair<int, int>> ItemStack::attrFraction(std::string_view key)
+{
+	if (!hasAttrs()) {
+		return std::nullopt;
+	}
+	return attrs_->getFraction(key);
+}
+
+void ItemStack::clearAttr(std::string_view key)
+{
+	if (!hasAttrs()) {
+		return;
+	}
+
+	attrs_->clear(key);
+	if (attrs_->empty()) {
+		attrs_.reset();
+	}
+}
+
+void ItemStack::setAttr(std::string_view key, std::string val)
+{
+	ensureAttrs()->set(key, std::move(val));
+}
+
+void ItemStack::setAttrInt(std::string_view key, int val)
+{
+	ensureAttrs()->setInt(key, val);
+}
+
+void ItemStack::setAttrFraction(std::string_view key, std::pair<int, int> val)
+{
+	ensureAttrs()->setFraction(key, val);
+}
+
+std::shared_ptr<KeyValueStore> &ItemStack::ensureAttrs()
+{
+	if (!hasAttrs()) {
+		attrs_ = std::make_shared<KeyValueStore>();
+	}
+	return attrs_;
 }
 
 }

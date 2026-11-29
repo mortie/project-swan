@@ -36,6 +36,7 @@ struct EntityRef {
 struct ItemStack {
 	item @0 :UInt16;
 	count @1 :UInt8;
+	attrs @2 :Text;
 }
 
 struct BasicPhysicsBody {

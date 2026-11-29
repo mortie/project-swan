@@ -12,6 +12,7 @@ public:
 
 	static KeyValueStore parse(std::string_view s);
 
+	bool empty() const { return store_.empty(); }
 	void clear() { store_.clear(); }
 	void clear(std::string_view key);
 
@@ -19,11 +20,11 @@ public:
 	void setInt(std::string_view key, int value);
 	void setFraction(std::string_view key, std::pair<int, int> value);
 
-	std::optional<std::string_view> get(std::string_view key);
-	std::optional<int> getInt(std::string_view key);
-	std::optional<std::pair<int, int>> getFraction(std::string_view key);
+	std::optional<std::string_view> get(std::string_view key) const;
+	std::optional<int> getInt(std::string_view key) const;
+	std::optional<std::pair<int, int>> getFraction(std::string_view key) const;
 
-	void serialize(std::string &out);
+	void serialize(std::string &out) const;
 
 private:
 	HashMap<std::string> store_;
