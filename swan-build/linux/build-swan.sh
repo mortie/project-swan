@@ -24,9 +24,22 @@ export PATH="$PFX/bin:$PATH"
 export CAPNP_SYSROOT="$PFX/include"
 export PATH="$PFX/bin:$PATH"
 
+mkdir -p build
+
+echo
+echo "Building SDL..."
+rm -rf build/SDL
+mkdir build/SDL
+cd build/SDL
+cmake ../../ \
+	-DCMAKE_INSTALL_PREFIX="$OUT" \
+	-DCMAKE_BUILD_TYPE=Release
+nice ninja
+ninja install
+cd "$TOP"
+
 echo
 echo "Building SWAN..."
-mkdir -p build
 rm -rf build/swan
 ../../meson/meson.py setup \
 	-Dprefix="$OUT" \

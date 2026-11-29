@@ -29,6 +29,8 @@ get_source sources/cmake https://github.com/Kitware/CMake.git \
 	a0c7f1d29c77fd5c862b087f9d2442c84798a4b6
 get_source sources/llvm https://github.com/llvm/llvm-project.git \
 	222fc11f2b8f25f6a0f4976272ef1bb7bf49521d
+get_source sources/SDL https://github.com/libsdl-org/SDL.git \
+	f00dc919ca35b9756316e86c4777392de442f9b2
 
 # LLVM needs a fairly modern CMake,
 # we need to compile on fairly old Linux distros
