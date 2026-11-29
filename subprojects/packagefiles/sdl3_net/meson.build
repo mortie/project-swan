@@ -8,7 +8,7 @@ cc = meson.get_compiler('c')
 
 sdl_dep = dependency('sdl3')
 
-net_args = []
+net_deps = [sdl_dep]
 
 # BSDs aren't mentioned here because as long as HAVE_GETIFADDRS is defined,
 # SDL3_net seems to auto-detect when <ifaddrs.h> defines PF_ROUTE
@@ -18,6 +18,8 @@ if host_machine.system() == 'windows'
     '-DSDL_PLATFORM_WINDOWS',
     language: 'c',
   )
+  net_deps += cc.find_library('ws2_32')
+  net_deps += cc.find_library('iphlpapi')
 elif host_machine.system() == 'linux'
   add_project_arguments(
     '-DSDL_PLATFORM_LINUX',
@@ -52,9 +54,8 @@ subdir('src')
 net_lib = library(
   'sdl3_net',
   net_src,
-  c_args: net_args,
   include_directories: 'include',
-  dependencies: sdl_dep,
+  dependencies: net_deps,
   install: true,
 )
 

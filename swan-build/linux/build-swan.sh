@@ -22,7 +22,7 @@ echo "Building SWAN..."
 rm -rf build/swan
 ../../meson/meson.py setup \
 	-Dprefix="$OUT" \
-	-Dswan_cxx_path="./bin/clang++" \
+	-Dswan_cxx_path="clang++" \
 	-Dbuildtype=release \
 	-Ddebug=true \
 	-Dswan_version="$SWAN_VERSION" \
@@ -33,10 +33,6 @@ cd build/swan
 nice ninja
 ninja install
 cd "$TOP"
-
-echo
-echo "Copying over headers..."
-cp -r "$PFX/include"/* "$OUT/include/"
 
 echo
 echo "Compiling core mod..."
