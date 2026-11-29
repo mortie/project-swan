@@ -24,6 +24,7 @@
 #include "world/clay.h"
 #include "world/computer.h"
 #include "world/copper-wire.h"
+#include "world/crucible.h"
 #include "world/door.h"
 #include "world/drain.h"
 #include "world/item-fan.h"
@@ -187,9 +188,12 @@ public:
 		registerTree(*this);
 		registerWorkbench(*this);
 
-		registerEmptyBucket(*this);
-		registerFluidBucket(*this, "water");
-		registerFluidBucket(*this, "oil");
+		registerBucket(*this);
+		registerBucketFluid(*this, "water");
+		registerBucketFluid(*this, "oil");
+
+		registerCrucible(*this);
+		registerCrucibleFluid(*this, "water");
 
 		registerItem({
 			.name = "axe",
@@ -269,14 +273,6 @@ public:
 		registerItem({
 			.name = "rope",
 			.image = "core::items/rope",
-		});
-		registerItem({
-			.name = "unfired-crucible",
-			.image = "core::items/unfired-crucible",
-		});
-		registerItem({
-			.name = "crucible",
-			.image = "core::items/crucible",
 		});
 
 		registerItem({

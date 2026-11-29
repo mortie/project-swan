@@ -1,5 +1,6 @@
+#include "bucket.h"
+
 #include "data/sounds.h"
-#include "swan/constants.h"
 #include <swan/swan.h>
 
 namespace CoreMod {
@@ -94,7 +95,7 @@ done:
 	return true;
 }
 
-void registerEmptyBucket(Swan::Mod &mod)
+void registerBucket(Swan::Mod &mod)
 {
 	mod.registerItem({
 		.name = "bucket",
@@ -102,11 +103,6 @@ void registerEmptyBucket(Swan::Mod &mod)
 		.onActivate = onActivateEmpty,
 	});
 }
-
-struct FilledBucketTraits: Swan::Item::Traits {
-	FilledBucketTraits(const char *f): fluid(f) {}
-	const char *fluid;
-};
 
 static bool onActivateNonEmpty(Swan::Ctx &ctx, Swan::Item::ActivateMeta meta)
 {
@@ -137,7 +133,7 @@ static bool onActivateNonEmpty(Swan::Ctx &ctx, Swan::Item::ActivateMeta meta)
 	return true;
 }
 
-void registerFluidBucket(Swan::Mod &mod, const char *fluid)
+void registerBucketFluid(Swan::Mod &mod, const char *fluid)
 {
 	mod.registerItem({
 		.name = Swan::cat(fluid, "-bucket"),
