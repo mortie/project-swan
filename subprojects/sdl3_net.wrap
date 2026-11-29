@@ -6,4 +6,4 @@ source_hash = 098522fc26d4e302ef9348aee6e76e67fe504dfefd7f596236568f8330570c41
 patch_directory = sdl3_net
 
 [provide]
-sdl3_net = sdl3_net_dep
+dependency_names = sdl3_net

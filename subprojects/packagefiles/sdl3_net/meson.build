@@ -2,12 +2,13 @@ project(
   'sdl3_net',
   'c',
   version: '3.2.0',
+  license: 'zlib',
+  meson_version: '>=1.6',
 )
 
 cc = meson.get_compiler('c')
 
 sdl_dep = dependency('sdl3')
-
 net_deps = [sdl_dep]
 
 # BSDs aren't mentioned here because as long as HAVE_GETIFADDRS is defined,
@@ -63,3 +64,4 @@ sdl3_net_dep = declare_dependency(
   include_directories: 'include',
   link_with: net_lib,
 )
+meson.override_dependency('sdl3_net', sdl3_net_dep)
