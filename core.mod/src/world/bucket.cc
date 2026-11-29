@@ -60,7 +60,7 @@ static bool onActivateEmpty(Swan::Ctx &ctx, Swan::Item::ActivateMeta meta)
 
 			// Check if we can find a bucket for the given fluid
 			Swan::Fluid &fluid = ctx.world.getFluidByID(fluidID);
-			Swan::Item &bucketItem = ctx.world.getItem(Swan::cat(fluid.name, "-bucket::1"));
+			Swan::Item &bucketItem = ctx.world.getItem(Swan::cat(fluid.name, "-bucket"));
 			if (bucketItem.id == Swan::WorldData::INVALID_TILE_ID) {
 				continue;
 			}
@@ -77,14 +77,17 @@ done:
 		return false;
 	}
 
-	Swan::Item *item = &ctx.world.getItemByID(filledBucketBaseID + (collectedCount - 1));
+	Swan::Item *item = &ctx.world.getItemByID(filledBucketBaseID);
 	ctx.plane.fluids().setGridInTile(meta.cursor, grid.data());
 
 	if (meta.stack.count() == 1) {
 		meta.stack = {item, 1};
+		meta.stack.setAttrInt("fill", collectedCount);
 	} else {
 		meta.stack.take(1);
-		inventory->insert({item, 1});
+		Swan::ItemStack stack(item, 1);
+		stack.setAttrInt("fill", collectedCount);
+		inventory->insert(std::move(stack));
 	}
 
 	ctx.game.playSound(sounds::misc__splashShort, meta.cursor);
@@ -105,8 +108,12 @@ struct FilledBucketTraits: Swan::Item::Traits {
 	const char *fluid;
 };
 
-static bool onActivateNonEmpty(Swan::Ctx &ctx, Swan::Item::ActivateMeta meta, int fill)
+static bool onActivateNonEmpty(Swan::Ctx &ctx, Swan::Item::ActivateMeta meta)
 {
+	auto fill = meta.stack.attrInt("fill");
+	if (!fill) {
+		return false;
+	}
 	auto *item = meta.stack.item();
 	auto traits = dynamic_cast<FilledBucketTraits *>(item->traits.get());
 	meta.stack.take(meta.stack.count());
@@ -130,27 +137,14 @@ static bool onActivateNonEmpty(Swan::Ctx &ctx, Swan::Item::ActivateMeta meta, in
 	return true;
 }
 
-template<int N>
-static void registerFluidBucketWithCount(Swan::Mod &mod, const char *fluid)
-{
-	mod.registerItem({
-		.name = Swan::cat(fluid, "-bucket::", N),
-		.image = Swan::cat("core::items/bucket/", fluid),
-		.maxStack = 1,
-		.onActivate = +[](Swan::Ctx &ctx, Swan::Item::ActivateMeta meta) {
-			return onActivateNonEmpty(ctx, meta, N);
-		},
-		.traits = std::make_shared<FilledBucketTraits>(fluid),
-	});
-
-	if constexpr (N < CAPACITY) {
-		registerFluidBucketWithCount<N + 1>(mod, fluid);
-	}
-}
-
 void registerFluidBucket(Swan::Mod &mod, const char *fluid)
 {
-	registerFluidBucketWithCount<1>(mod, fluid);
+	mod.registerItem({
+		.name = Swan::cat(fluid, "-bucket"),
+		.image = Swan::cat("core::items/bucket/", fluid),
+		.onActivate = onActivateNonEmpty,
+		.traits = std::make_unique<FilledBucketTraits>(fluid),
+	});
 }
 
 }
