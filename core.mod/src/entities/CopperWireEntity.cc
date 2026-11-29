@@ -28,8 +28,8 @@ bool CopperWireEntity::setEndPoint(Swan::Vec2 endPoint)
 		ok = false;
 	}
 
-	int numSegments = std::max(int(length * RESOLUTION), 1);
-	int numPoints = numSegments + 1; // Fencepost
+	size_t numSegments = std::max(int(length * RESOLUTION), 1);
+	size_t numPoints = numSegments + 1; // Fencepost
 
 	// Construct new segments if there are too few.
 	// The new segments start at the end of the last segment,

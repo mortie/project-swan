@@ -3,7 +3,6 @@
 #include "swan/ItemStack.h"
 #include "traits/items.h"
 #include "world/util.h"
-#include <sys/resource.h>
 
 namespace CoreMod {
 

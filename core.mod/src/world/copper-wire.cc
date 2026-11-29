@@ -28,7 +28,7 @@ public:
 	{
 		auto inventory = player_.trait<Swan::InventoryTrait>();
 		auto content = inventory->content();
-		for (int i = 0; i < content.size(); ++i) {
+		for (size_t i = 0; i < content.size(); ++i) {
 			auto &stack = content[i];
 			if (stack.empty()) {
 				continue;

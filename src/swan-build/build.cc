@@ -675,6 +675,7 @@ bool build(const char *modPath, const char *swanPath)
 		Swan::cat(swanPath, "/lib/libscisavm" LINKLIB_EXT),
 		Swan::cat(swanPath, "/lib/libkj" LINKLIB_EXT),
 		Swan::cat(swanPath, "/lib/libcapnp" LINKLIB_EXT),
+		Swan::cat(swanPath, "/lib/libcpptoml" LINKLIB_EXT),
 	};
 
 	std::vector<std::string> cflags = {

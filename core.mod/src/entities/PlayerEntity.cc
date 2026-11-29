@@ -862,7 +862,7 @@ void PlayerEntity::onLeftClick(Swan::Ctx &ctx)
 
 Swan::Animation PlayerEntity::idleAnimation()
 {
-	float interval;
+	float interval = 0;
 	switch (vit_) {
 	case Vit::OK:
 		interval = 0.2;

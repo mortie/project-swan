@@ -31,7 +31,7 @@ static bool onActivateEmpty(Swan::Ctx &ctx, Swan::Item::ActivateMeta meta)
 
 	int collectedFluidID = -1;
 	int collectedCount = 0;
-	Swan::Tile::ID filledBucketBaseID;
+	Swan::Tile::ID filledBucketBaseID = 0;
 
 	for (int y = Swan::FLUID_RESOLUTION - 1; y >= 0; --y) {
 		for (int x: order) {
