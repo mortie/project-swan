@@ -20,8 +20,6 @@ if swan_version == ''
   swan_version = swan_version_cmd.stdout().strip() + '+git'
 endif
 
-cmake = import('cmake')
-
 shaderpp_prog = find_program('./scripts/shaderpp.py')
 
 if host_machine.system() == 'darwin'
@@ -48,9 +46,11 @@ if get_option('trace')
   add_project_arguments('-DTRACY_ENABLE', language: 'cpp')
 endif
 
-libsdl = dependency('sdl3')
-libsdl_net_sub = cmake.subproject('SDL_net')
-libsdl_net = libsdl_net_sub.dependency('SDL3_net-shared')
+libsdl_sub = subproject('sdl3')
+libsdl = libsdl_sub.get_variable('sdl3_dep')
+
+libsdl_net_sub = subproject('sdl3_net')
+libsdl_net = libsdl_net_sub.get_variable('sdl3_net_dep')
 
 if is_headless
   libffmpeg = []

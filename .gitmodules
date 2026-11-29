@@ -34,6 +34,3 @@
 [submodule "meson"]
 	path = meson
 	url = https://github.com/mesonbuild/meson.git
-[submodule "subprojects/SDL_net"]
-	path = subprojects/SDL_net
-	url = https://github.com/libsdl-org/SDL_net.git
