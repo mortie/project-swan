@@ -118,7 +118,7 @@ static void onSeedlingTileUpdate(Swan::Ctx &ctx, Swan::TilePos pos)
 		tiles::treeSeedling__1,
 		tiles::treeSeedling__2,
 		tiles::treeSeedling__3,
-		tiles::treeSeedling__4,
+		tiles::treeSapling,
 	};
 
 	auto next = [&](Swan::Tile::ID id) {
@@ -142,7 +142,7 @@ static void onSeedlingTileUpdate(Swan::Ctx &ctx, Swan::TilePos pos)
 	};
 
 	auto tileID = ctx.plane.tiles().getID(pos);
-	if (tileID == tiles::treeSeedling__4) {
+	if (tileID == tiles::treeSapling) {
 		if (Swan::random() % 8 == 0) {
 			if (canSpawnTree(ctx, pos)) {
 				spawnTree(ctx, pos);
@@ -220,7 +220,7 @@ void registerTree(Swan::Mod &mod)
 		}
 	}
 
-	for (int i = 0; i < 5; ++i) {
+	for (int i = 0; i < 4; ++i) {
 		std::string name = "tree-seedling";
 		if (i > 0) {
 			name += "::";
@@ -236,6 +236,23 @@ void registerTree(Swan::Mod &mod)
 			.onWorldTick = onSeedlingTileUpdate,
 		});
 	}
+
+	mod.registerTile({
+		.name = "tree-sapling",
+		.image = "core::tiles/flora/tree-seedling@4",
+		.isSolid = false,
+		.breakableBy = Swan::Tool::HAND,
+		.droppedItem = "core::tree-sapling",
+		.onSpawn = +[](Swan::Ctx &ctx, Swan::TilePos pos) {
+			auto bottom = ctx.plane.tiles().getID(pos.add(0, 1));
+			if (bottom == tiles::dirt || bottom == tiles::grass) {
+				return true;
+			}
+			return false;
+		},
+		.onTileUpdate = breakIfFloating,
+		.onWorldTick = onSeedlingTileUpdate,
+	});
 }
 
 }
