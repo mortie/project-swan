@@ -16,6 +16,7 @@ World::World(
 		uint32_t seed,
 		WorldData data):
 	game_(game),
+	seed_(seed),
 	data_(std::move(data))
 {}
 
