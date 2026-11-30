@@ -673,6 +673,7 @@ void Game::screenshot(const char *path, int w, int h)
 
 void Game::update(float dt)
 {
+	dt *= timeScale_;
 	inputHandler_.beginFrame();
 
 	if (pauseAction_) {

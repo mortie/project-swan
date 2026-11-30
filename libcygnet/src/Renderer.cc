@@ -214,8 +214,6 @@ void Renderer::render(const RenderCamera &cam, RenderProps props)
 
 	state_->chunkShadowProg.draw(drawChunkShadows_, camMat, gamma_);
 	glCheck();
-
-	textBuffer_.clear();
 }
 
 void Renderer::renderLayer(RenderLayer layer, Mat3gf camMat)
