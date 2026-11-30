@@ -141,3 +141,7 @@ output = [1, "core::glass"]
 [["core::boiling"]]
 inputs = [[1, "core::potato"]]
 output = [1, "core::cooked-potato"]
+
+[["core::soaking"]]
+inputs = [[1, "core::scorchbloom-flower"]]
+output = [1, "core::scorchbloom-seed"]

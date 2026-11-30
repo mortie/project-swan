@@ -1,5 +1,6 @@
 #include "ItemStackEntity.h"
 #include "core_mod.capnp.h"
+#include "world/util.h"
 
 namespace CoreMod {
 
@@ -24,6 +25,7 @@ ItemStackEntity::ItemStackEntity(Swan::Ctx &ctx, Swan::Vec2 pos, Swan::ItemStack
 	};
 	stack_ = std::move(stack);
 	updateLight(ctx);
+	resolveSoak(ctx);
 }
 
 ItemStackEntity::ItemStackEntity(
@@ -34,6 +36,7 @@ ItemStackEntity::ItemStackEntity(
 	physicsBody_.vel += vel;
 	stack_ = std::move(stack);
 	updateLight(ctx);
+	resolveSoak(ctx);
 }
 
 void ItemStackEntity::draw(Swan::Ctx &ctx, Cygnet::Renderer &rnd)
@@ -77,6 +80,24 @@ void ItemStackEntity::tick(Swan::Ctx &ctx, float dt)
 	if (light_) {
 		updateLight(ctx);
 	}
+
+	if (soak_) {
+		auto fluid = ctx.plane.fluids().getAtPos(physicsBody_.body.pos);
+		if (fluid.name == "core::water") {
+			soak_->timer -= dt;
+			if (soak_->timer <= 0) {
+				ctx.plane.entities().despawn(ctx.plane.entities().current());
+				for (int i = 0; i < soak_->output.count(); ++i) {
+					auto vel = Swan::Vec2(
+						Swan::randfloat(-1, 1),
+						Swan::randfloat(-0.5, -0.2));
+					Swan::ItemStack stack(soak_->output.item(), 1);
+					ctx.plane.entities().spawn<ItemStackEntity>(
+						physicsBody_.body.pos, vel, stack);
+				}
+			}
+		}
+	}
 }
 
 void ItemStackEntity::onDespawn(Swan::Ctx &ctx)
@@ -111,6 +132,10 @@ void ItemStackEntity::serialize(Swan::Ctx &ctx, capnp::MessageBuilder &mb)
 	physicsBody_.serialize(w.initBody());
 	w.setLifetime(lifetime_);
 	stack_.serialize(w.initStack());
+
+	if (soak_) {
+		w.setSoakTimer(soak_->timer);
+	}
 }
 
 void ItemStackEntity::deserialize(Swan::Ctx &ctx, capnp::MessageReader &mr)
@@ -120,6 +145,11 @@ void ItemStackEntity::deserialize(Swan::Ctx &ctx, capnp::MessageReader &mr)
 	lifetime_ = r.getLifetime();
 	stack_.deserialize(ctx, r.getStack());
 	updateLight(ctx);
+	resolveSoak(ctx);
+
+	if (soak_) {
+		soak_->timer = r.getSoakTimer();
+	}
 }
 
 void ItemStackEntity::updateLight(Swan::Ctx &ctx)
@@ -146,6 +176,24 @@ void ItemStackEntity::updateLight(Swan::Ctx &ctx)
 		ctx.plane.lights().addLight(pos, light_->level);
 		light_->pos = pos;
 		return;
+	}
+}
+
+void ItemStackEntity::resolveSoak(Swan::Ctx &ctx)
+{
+	for (auto &recipe: ctx.world.getRecipes("core::soaking")) {
+		if (recipe.inputs.size() != 1) {
+			continue;
+		}
+
+		if (recipe.inputs[0].item() != stack_.item()) {
+			continue;
+		}
+
+		soak_ = std::make_unique<Soak>();
+		soak_->output = recipe.output;
+		soak_->timer = 10;
+		break;
 	}
 }
 

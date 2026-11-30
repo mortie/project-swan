@@ -126,6 +126,25 @@ public:
 			.onTileUpdate = breakIfFloating,
 		});
 
+		registerItem({
+			.name = "scorchbloom-seed",
+			.image = "core::items/scorchbloom-seed",
+			.onActivate = +[](Swan::Ctx &ctx, Swan::Item::ActivateMeta meta) {
+				Swan::Tile::ID tile = ctx.plane.tiles().getID(meta.cursor);
+				auto above = meta.cursor.add(0, -1);
+				bool plantSeed =
+					(tile == tiles::snow) &&
+					(ctx.plane.tiles().getID(above) == Swan::WorldData::AIR_TILE_ID);
+				if (plantSeed) {
+					// TODO: Plant sprout
+					ctx.plane.tiles().setID(above, tiles::scorchbloom);
+					meta.stack.take(1);
+					return true;
+				}
+				return false;
+			},
+		});
+
 		registerTile({
 			.name = "scorchbloom-flower",
 			.image = "core::tiles/flora/scorchbloom-flower",
@@ -320,6 +339,7 @@ public:
 		registerRecipeKind("burning");
 		registerRecipeKind("smelting");
 		registerRecipeKind("boiling");
+		registerRecipeKind("soaking");
 
 		// Load recipes from toml
 		auto recipes = loadToml("recipes");

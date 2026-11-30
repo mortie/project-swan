@@ -50,6 +50,7 @@ struct ItemStackEntity {
 	body @0 :BasicPhysicsBody;
 	lifetime @1 :Float32;
 	stack @2 :ItemStack;
+	soakTimer @3 :Float32;
 }
 
 struct PlayerEntity {

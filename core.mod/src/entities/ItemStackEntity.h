@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <swan/swan.h>
 
 #include "core_mod.capnp.h"
@@ -59,11 +60,18 @@ private:
 		}
 	};
 
+	struct Soak {
+		Swan::ItemStack output;
+		float timer = 0;
+	};
+
 	void updateLight(Swan::Ctx &ctx);
+	void resolveSoak(Swan::Ctx &ctx);
 
 	Swan::ItemStack stack_;
 	Swan::BasicPhysicsBody physicsBody_;
 	std::optional<Light> light_;
+	std::unique_ptr<Soak> soak_;
 };
 
 }
