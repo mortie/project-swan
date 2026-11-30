@@ -1,6 +1,6 @@
 project(
   'swan', 'c', 'cpp',
-  version: 'alpha-2026-07-21.0',
+  version: 'alpha-2026-11-30.0',
   default_options: [
     'cpp_std=c++20',
     'libdir=lib',
