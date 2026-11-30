@@ -399,12 +399,12 @@ public:
 		registerAction({
 			.name = "cheat-heal",
 			.kind = Swan::ActionKind::ONESHOT,
-			.defaultInputs = {"key:M"},
+			.defaultInputs = {},
 		});
 		registerAction({
 			.name = "cheat-hurt",
 			.kind = Swan::ActionKind::ONESHOT,
-			.defaultInputs = {"key:N"},
+			.defaultInputs = {},
 		});
 		registerAction({
 			.name = "cheat-tick-world",
