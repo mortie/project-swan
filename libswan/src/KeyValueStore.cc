@@ -1,7 +1,10 @@
 #include "KeyValueStore.h"
+#include <algorithm>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace Swan {
 

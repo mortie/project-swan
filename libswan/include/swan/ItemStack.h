@@ -4,6 +4,7 @@
 #include "swan.capnp.h"
 #include <optional>
 #include <string_view>
+#include <memory>
 
 namespace Swan {
 
