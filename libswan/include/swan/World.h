@@ -69,6 +69,9 @@ private:
 
 	Game *game_;
 
+	// Free world data after freeing everything else
+	WorldData data_;
+
 	int resourceTickCounter_ = 0;
 
 	uint32_t seed_;
@@ -76,7 +79,6 @@ private:
 	std::vector<PlaneWrapper> planes_;
 	std::string defaultWorldGen_;
 	TickProgress tickProgress_;
-	WorldData data_;
 };
 
 }

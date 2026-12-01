@@ -125,6 +125,9 @@ public:
 	void loadMods(std::span<const std::string> paths);
 	void buildResources(Cygnet::Renderer &rnd, std::vector<std::string> namesByID);
 
+	// Free mods after everything else
+	std::vector<ModWrapper> mods_;
+
 	// These things get filled in when we load mods.
 	std::vector<Tile> tiles_;
 	HashMap<Tile::ID> tilesMap_;
@@ -139,7 +142,6 @@ public:
 	std::vector<std::string> namesByID_;
 
 	// Mods must be loaded before resources.
-	std::vector<ModWrapper> mods_;
 	Cygnet::ResourceManager resources_;
 	HashMap<SoundAsset> sounds_;
 };

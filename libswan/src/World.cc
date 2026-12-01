@@ -1,6 +1,5 @@
 #include "World.h"
 
-#include <string_view>
 #include <swan/constants.h>
 #include <swan/log.h>
 
@@ -16,8 +15,8 @@ World::World(
 		uint32_t seed,
 		WorldData data):
 	game_(game),
-	seed_(seed),
-	data_(std::move(data))
+	data_(std::move(data)),
+	seed_(seed)
 {}
 
 void World::setWorldGen(std::string gen)

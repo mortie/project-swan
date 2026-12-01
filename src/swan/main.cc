@@ -450,18 +450,14 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result)
 	ImGui::DestroyContext();
 
 	delete state;
-	NET_Quit();
-	SDL_Quit();
 
-	// Sometimes, destructing stuff hangs forever.
-	// Especially AudioOutputUnitStop on macOS sometimes hangs
-	// when destructing the SoundPlayer.
-	// Since we've already saved the game, this doesn't really matter,
-	// so let's just abort the process if we detect
-	// teardown taking too long.
+	// NET_Quit seems to hang forever sometimes on Linux....
 	std::thread([] {
-		sleep(5);
-		Swan::warn << "Haven't successfully exited in 5 seconds, exiting.";
+		sleep(2);
+		Swan::warn << "SDL hasn't successfully exited in 2 seconds, exiting.";
 		exit(0);
 	}).detach();
+
+	NET_Quit();
+	SDL_Quit();
 }
