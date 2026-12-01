@@ -10,6 +10,8 @@ project(
   meson_version: '>=1.11.0',
 )
 
+cmake = import('cmake')
+
 swan_version = get_option('swan_version')
 if swan_version == ''
   swan_version_cmd = run_command(
@@ -46,13 +48,26 @@ if get_option('trace')
   add_project_arguments('-DTRACY_ENABLE', language: 'cpp')
 endif
 
-libsdl_sub = subproject(
-  'sdl3',
-  default_options: [
-    'warning_level=0',
-  ],
-)
-libsdl = libsdl_sub.get_variable('sdl3_dep')
+libsdl = dependency('sdl3', required: false)
+if not libsdl.found()
+  libsdl_opts = cmake.subproject_options()
+  libsdl_opts.add_cmake_defines({
+    'SDL_AUDIO': true,
+    'SDL_VIDEO': true,
+    'SDL_JOYSTICK': true,
+    'SDL_HAPTIC': false,
+    'SDL_HIDAPI': false,
+    'SDL_POWER': false,
+    'SDL_SENSOR': false,
+    'SDL_DIALOG': false,
+    'SDL_TRAY': false,
+    'SDL_X11_XSCRNSAVER': false,
+  })
+  libsdl_opts.set_override_option('warning_level', '0')
+  libsdl_sub = cmake.subproject('SDL3', options: libsdl_opts)
+  libsdl = libsdl_sub.dependency('SDL3-shared')
+  meson.override_dependency('sdl3', libsdl)
+endif
 
 libsdl_net_sub = subproject(
   'sdl3_net',
