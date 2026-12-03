@@ -110,7 +110,15 @@ public:
 			.onTileUpdate = breakIfFloating,
 		});
 
-		registerTile({
+		registerGrowable(*this, 4, Swan::Tile::Builder {
+			.name = "scorchbloom",
+			.image = "core::tiles/flora/scorchbloom",
+			.isSolid = false,
+			.temperature = 0.5,
+			.breakableBy = Swan::Tool::HAND,
+			.placeSound = "core::place/leaves",
+			.onTileUpdate = breakIfFloating,
+		}, Swan::Tile::Builder {
 			.name = "scorchbloom",
 			.image = "core::tiles/flora/scorchbloom",
 			.isSolid = false,
@@ -135,8 +143,7 @@ public:
 					(tile == tiles::snow) &&
 					(ctx.plane.tiles().getID(above) == Swan::WorldData::AIR_TILE_ID);
 				if (plantSeed) {
-					// TODO: Plant sprout
-					ctx.plane.tiles().setID(above, tiles::scorchbloom);
+					ctx.plane.tiles().setID(above, tiles::scorchbloom__0);
 					meta.stack.take(1);
 					return true;
 				}

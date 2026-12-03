@@ -28,7 +28,7 @@ extern const std::array<uint8_t, 256> CONNECTION_LUT_47;
 void registerConnected16(Swan::Mod &mod, Swan::Tile::Builder builder);
 void registerConnected47(Swan::Mod &mod, Swan::Tile::Builder builder);
 void registerBackgroundConnected47(Swan::Mod &mod, Swan::Tile::Builder builder);
-void registerGrowable(Swan::Mod &mod, int count, Swan::Tile::Builder builder, std::optional<Swan::Tile::Builder> grownBuilder);
+void registerGrowable(Swan::Mod &mod, int count, Swan::Tile::Builder builder, std::optional<Swan::Tile::Builder> grownBuilder = std::nullopt);
 
 struct StackingTileTrait: Swan::Tile::Traits {
 	StackingTileTrait(uint8_t size, uint8_t capacity):
