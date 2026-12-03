@@ -234,18 +234,19 @@ void WorldData::buildResources(Cygnet::Renderer &rnd, std::vector<std::string> n
 			auto idIt = idsByName.find(tileName);
 			Tile::ID tileId = idIt == idsByName.end() ? nextID++ : idIt->second;
 
-			// Let every tile know which tile comes next in the sequence.
-			if (prev) {
-				tiles_[prev].more->next = tileId;
-			}
-			prev = tileId;
-
 			if (tiles_.size() <= tileId) {
 				tiles_.resize(tileId + 1);
 			}
 
 			tilesMap_[tileName] = tileId;
 			Tile &tile = tiles_[tileId] = Tile(tileId, tileName, std::move(tileBuilder));
+
+			// Let every tile know which tile comes next in the sequence.
+			if (prev) {
+				tiles_[prev].more->next = tileId;
+				tile.more->prev = prev;
+			}
+			prev = tileId;
 
 			if (tileBuilder.fluidMask) {
 				auto maskIt = masks.find(*tileBuilder.fluidMask);
