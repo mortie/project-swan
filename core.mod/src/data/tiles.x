@@ -137,7 +137,7 @@ X(torch, "core::torch");
 X(torch__left, "core::torch::left");
 X(torch__right, "core::torch::right");
 X(treeSapling, "core::tree-sapling");
-X(treeSeedling, "core::tree-seedling");
+X(treeSeedling__0, "core::tree-seedling::0");
 X(treeSeedling__1, "core::tree-seedling::1");
 X(treeSeedling__2, "core::tree-seedling::2");
 X(treeSeedling__3, "core::tree-seedling::3");

@@ -364,21 +364,26 @@ void registerBackgroundConnected47(Swan::Mod &mod, Swan::Tile::Builder builder)
 	registerConnectedTiles42(mod, builder);
 }
 
+static void onGrowableWorldTick(Swan::Ctx &ctx, Swan::TilePos pos)
+{
+	if (Swan::random() % 4 != 0) {
+		return;
+	}
+
+	auto &tile = ctx.plane.tiles().get(pos);
+	Swan::info << "Next is " << tile.more->next;
+	ctx.plane.tiles().setID(pos, tile.more->next);
+}
+
 void registerGrowable(Swan::Mod &mod, int count, Swan::Tile::Builder growingBuilder, std::optional<Swan::Tile::Builder> maybeGrownBuilder)
 {
 	Swan::Tile::Builder grownBuilder = maybeGrownBuilder
 		? *maybeGrownBuilder
 		: growingBuilder;
 
-	growingBuilder.onWorldTick = [](Swan::Ctx &ctx, Swan::TilePos pos) {
-		if (Swan::random() % 4 != 0) {
-			return;
-		}
-
-		auto &tile = ctx.plane.tiles().get(pos);
-		Swan::info << "Next is " << tile.more->next;
-		ctx.plane.tiles().setID(pos, tile.more->next);
-	};
+	if (!growingBuilder.onWorldTick) {
+		growingBuilder.onWorldTick = onGrowableWorldTick;
+	}
 
 	std::string growingBaseName = std::move(growingBuilder.name);
 	std::string growingBaseImage = std::move(growingBuilder.image);

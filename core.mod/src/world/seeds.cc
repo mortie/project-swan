@@ -174,7 +174,7 @@ struct ScorchbloomSeedEntitySpec {
 using scorchbloomSeedEntity = SeedEntity<ScorchbloomSeedEntitySpec>;
 
 struct TreeSeedEntitySpec {
-	static constexpr Swan::Tile::ID &spawn = tiles::treeSeedling;
+	static constexpr Swan::Tile::ID &spawn = tiles::treeSeedling__0;
 	static constexpr Swan::Tile::ID *spawnBottom = &tiles::grass;
 	static constexpr std::array<std::reference_wrapper<Swan::Tile::ID>, 2> floor = {
 		tiles::grass,

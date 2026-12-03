@@ -107,56 +107,25 @@ static bool canSpawnTree(Swan::Ctx &ctx, Swan::TilePos pos)
 
 static void onSeedlingTileUpdate(Swan::Ctx &ctx, Swan::TilePos pos)
 {
-	auto &below = ctx.plane.tiles().get(pos.add(0, 1));
-	if (!below.isSupportV()) {
-		ctx.plane.tiles().setID(pos, Swan::WorldData::AIR_TILE_ID);
-		return;
-	}
-
-	Swan::Tile::ID sequence[] = {
-		tiles::treeSeedling,
-		tiles::treeSeedling__1,
-		tiles::treeSeedling__2,
-		tiles::treeSeedling__3,
-		tiles::treeSapling,
-	};
-
-	auto next = [&](Swan::Tile::ID id) {
-		for (size_t i = 0; i < sizeof(sequence) / sizeof(*sequence) - 1; ++i) {
-			if (id == sequence[i]) {
-				return sequence[i + 1];
-			}
-		}
-
-		return Swan::WorldData::AIR_TILE_ID;
-	};
-
-	auto prev = [&](Swan::Tile::ID id) {
-		for (size_t i = 1; i < sizeof(sequence) / sizeof(*sequence); ++i) {
-			if (id == sequence[i]) {
-				return sequence[i - 1];
-			}
-		}
-
-		return Swan::WorldData::AIR_TILE_ID;
-	};
-
-	auto tileID = ctx.plane.tiles().getID(pos);
-	if (tileID == tiles::treeSapling) {
-		if (Swan::random() % 8 == 0) {
-			if (canSpawnTree(ctx, pos)) {
-				spawnTree(ctx, pos);
-			} else {
-				ctx.plane.tiles().setID(pos, prev(tileID));
-			}
-		}
-	} else if (Swan::random() % 8 > 3) {
+	if (Swan::random() % 4 == 0) {
+		auto &tile = ctx.plane.tiles().get(pos);
 		if (canSpawnTree(ctx, pos)) {
-			ctx.plane.tiles().setID(pos, next(tileID));
+			ctx.plane.tiles().setID(pos, tile.more->next);
 		} else {
-			ctx.plane.tiles().setID(pos, prev(tileID));
+			ctx.plane.tiles().setID(pos, tile.more->prev);
 		}
-		return;
+	}
+}
+
+static void onSaplingTileUpdate(Swan::Ctx &ctx, Swan::TilePos pos)
+{
+	if (Swan::random() % 8 == 0) {
+		if (canSpawnTree(ctx, pos)) {
+			spawnTree(ctx, pos);
+		} else {
+			auto &tile = ctx.plane.tiles().get(pos);
+			ctx.plane.tiles().setID(pos, tile.more->prev);
+		}
 	}
 }
 
@@ -220,26 +189,16 @@ void registerTree(Swan::Mod &mod)
 		}
 	}
 
-	for (int i = 0; i < 4; ++i) {
-		std::string name = "tree-seedling";
-		if (i > 0) {
-			name += "::";
-			name += std::to_string(i);
-		}
-
-		mod.registerTile({
-			.name = std::move(name),
-			.image = Swan::cat("core::tiles/flora/tree-seedling@", i),
-			.isSolid = false,
-			.breakableBy = Swan::Tool::HAND,
-			.onTileUpdate = breakIfFloating,
-			.onWorldTick = onSeedlingTileUpdate,
-		});
-	}
-
-	mod.registerTile({
+	registerGrowable(mod, 5, Swan::Tile::Builder {
+		.name = "tree-seedling",
+		.image = "core::tiles/flora/tree-seedling",
+		.isSolid = false,
+		.breakableBy = Swan::Tool::HAND,
+		.onTileUpdate = breakIfFloating,
+		.onWorldTick = onSeedlingTileUpdate,
+	}, Swan::Tile::Builder {
 		.name = "tree-sapling",
-		.image = "core::tiles/flora/tree-seedling@4",
+		.image = "core::tiles/flora/tree-seedling",
 		.isSolid = false,
 		.breakableBy = Swan::Tool::HAND,
 		.droppedItem = "core::tree-sapling",
@@ -251,7 +210,7 @@ void registerTree(Swan::Mod &mod)
 			return false;
 		},
 		.onTileUpdate = breakIfFloating,
-		.onWorldTick = onSeedlingTileUpdate,
+		.onWorldTick = onSaplingTileUpdate,
 	});
 }
 
