@@ -33,7 +33,6 @@
 #include "world/outcrop.h"
 #include "world/pipe.h"
 #include "world/platform.h"
-#include "world/potato.h"
 #include "world/seeds.h"
 #include "world/stairs.h"
 #include "world/terrain.h"
@@ -185,6 +184,24 @@ public:
 			},
 		});
 
+		registerGrowable(*this, 5, Swan::Tile::Builder {
+			.name = "potato-bush",
+			.image = "core::tiles/flora/potato-bush",
+			.isSolid = false,
+			.breakableBy = Swan::Tool::HAND,
+			.breakSound = "core::step/grass1",
+			.droppedItem = "core::potato",
+			.onTileUpdate = breakIfFloating,
+		}, Swan::Tile::Builder {
+			.name = "potato-bush",
+			.image = "core::tiles/flora/potato-bush",
+			.isSolid = false,
+			.breakableBy = Swan::Tool::HAND,
+			.breakSound = "core::step/grass1",
+			.onBreak = dropRandomItemCount<"core::potato", 5>,
+			.onTileUpdate = breakIfFloating,
+		});
+
 		registerAqueduct(*this);
 		registerBonfire(*this);
 		registerBurnerGenerator(*this);
@@ -199,7 +216,6 @@ public:
 		registerRopeLadder(*this);
 		registerGlassPipe(*this);
 		registerPlatform(*this);
-		registerPotato(*this);
 		registerSeedEntities(*this);
 		registerStairs(*this);
 		registerTorch(*this);

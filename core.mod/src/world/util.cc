@@ -364,6 +364,46 @@ void registerBackgroundConnected47(Swan::Mod &mod, Swan::Tile::Builder builder)
 	registerConnectedTiles42(mod, builder);
 }
 
+void registerGrowable(Swan::Mod &mod, int count, Swan::Tile::Builder growingBuilder, std::optional<Swan::Tile::Builder> maybeGrownBuilder)
+{
+	Swan::Tile::Builder grownBuilder = maybeGrownBuilder
+		? *maybeGrownBuilder
+		: growingBuilder;
+
+	growingBuilder.onWorldTick = [](Swan::Ctx &ctx, Swan::TilePos pos) {
+		if (Swan::random() % 4 != 0) {
+			return;
+		}
+
+		auto &tile = ctx.plane.tiles().get(pos);
+		Swan::info << "Next is " << tile.more->next;
+		ctx.plane.tiles().setID(pos, tile.more->next);
+	};
+
+	std::string growingBaseName = std::move(growingBuilder.name);
+	std::string growingBaseImage = std::move(growingBuilder.image);
+	int growingCount = count - 1;
+	for (int i = 0; i < growingCount; ++i) {
+		growingBuilder.baseOffset = i;
+		growingBuilder.name = Swan::cat(growingBaseName, "::", i);
+		growingBuilder.image = Swan::cat(growingBaseImage, "@", i);
+
+		if (i == growingCount - 1) {
+			mod.registerTile(std::move(growingBuilder));
+		} else {
+			mod.registerTile(growingBuilder);
+		}
+	}
+
+	if (grownBuilder.image == growingBaseImage) {
+		grownBuilder.image = Swan::cat(growingBaseImage, "@", count - 1);
+	}
+
+	grownBuilder.baseOffset = count - 1;
+	Swan::info << "Register growable: " << grownBuilder.name << " with image " << grownBuilder.image;
+	mod.registerTile(std::move(grownBuilder));
+}
+
 template<bool Last = false>
 bool activateShovelable(Swan::Ctx &ctx, Swan::TilePos pos, Swan::Tile::ActivateMeta meta)
 {
