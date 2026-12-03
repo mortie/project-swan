@@ -149,6 +149,7 @@ struct Tile {
 		void (*onWorldTick)(Ctx &ctx, TilePos pos);
 
 		Tile::Offset baseOffset;
+		Tile::ID next = 0;
 
 		Cygnet::RenderMask fluidMask;
 		std::shared_ptr<TileParticles> particles;

@@ -228,10 +228,17 @@ void WorldData::buildResources(Cygnet::Renderer &rnd, std::vector<std::string> n
 
 	// Fill in all tiles before we do items.
 	for (auto &mod: mods_) {
+		Tile::ID prev = 0;
 		for (auto &tileBuilder: mod.mod_->tiles_) {
 			std::string tileName = cat(mod.name(), "::", tileBuilder.name);
 			auto idIt = idsByName.find(tileName);
 			Tile::ID tileId = idIt == idsByName.end() ? nextID++ : idIt->second;
+
+			// Let every tile know which tile comes next in the sequence.
+			if (prev) {
+				tiles_[prev].more->next = tileId;
+			}
+			prev = tileId;
 
 			if (tiles_.size() <= tileId) {
 				tiles_.resize(tileId + 1);
