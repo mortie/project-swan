@@ -1,5 +1,6 @@
 #include "tree.h"
 #include "swan/Tool.h"
+#include "swan/WorldData.h"
 #include "world/seeds.h"
 #include "world/util.h"
 #include "data/tiles.h"
@@ -111,8 +112,10 @@ static void onSeedlingTileUpdate(Swan::Ctx &ctx, Swan::TilePos pos)
 		auto &tile = ctx.plane.tiles().get(pos);
 		if (canSpawnTree(ctx, pos)) {
 			ctx.plane.tiles().setID(pos, tile.more->next);
-		} else {
+		} else if (tile.more->baseOffset > 0) {
 			ctx.plane.tiles().setID(pos, tile.more->prev);
+		} else {
+			ctx.plane.tiles().setID(pos, Swan::WorldData::AIR_TILE_ID);
 		}
 	}
 }
