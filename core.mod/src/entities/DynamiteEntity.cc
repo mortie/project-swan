@@ -89,7 +89,7 @@ static void explode(Swan::Ctx &ctx, Swan::Vec2 pos)
 		auto delta = collision.body.center() - pos;
 
 		Swan::Vec2 vel = delta.norm() * (20.0 / std::max(delta.length(), 1.0f));
-		collision.ref.traitThen<Swan::PhysicsBodyTrait>([&](Swan::PhysicsBody &physics) {
+		if (auto *physics = collision.ref.trait<Swan::PhysicsBodyTrait>()) {
 			auto body = collision.ref.trait<Swan::BodyTrait>();
 			auto vec = pos - body->center();
 			auto cast = ctx.plane.tiles().raycast(body->center(), vec, vec.length());
@@ -97,8 +97,8 @@ static void explode(Swan::Ctx &ctx, Swan::Vec2 pos)
 				return;
 			}
 
-			physics.addVelocity(vel);
-		});
+			physics->addVelocity(vel);
+		}
 	}
 }
 

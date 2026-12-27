@@ -74,6 +74,14 @@ setup: $(OUT)/build.ninja
 check: $(OUT)/libswan/libswan_test
 	cd $(OUT) && ./libswan/libswan_test
 
+.PHONY: llcheck
+llcheck: $(OUT)/libswan/libswan_test
+	cd $(OUT) && lldb ./libswan/libswan_test
+
+.PHONY: gdcheck
+gdcheck: $(OUT)/libswan/libswan_test
+	cd $(OUT) && gdb ./libswan/libswan_test
+
 .PHONY: clean
 clean:
 	ninja -C $(OUT) clean

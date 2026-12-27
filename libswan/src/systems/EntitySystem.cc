@@ -198,7 +198,7 @@ void EntitySystemImpl::despawnEntityNow(EntityRef ref)
 	if (ref) {
 		ref->onDespawn(ctx);
 	}
-	ref.coll_->erase(ctx, ref.id_);
+	ref.collection()->erase(ctx, ref);
 }
 
 void EntitySystemImpl::draw(Cygnet::Renderer &rnd)
@@ -226,7 +226,7 @@ void EntitySystemImpl::update(float dt)
 			ref->onDespawn(ctx);
 		}
 
-		ref.coll_->erase(ctx, ref.id_);
+		ref.collection()->erase(ctx, ref);
 	}
 
 	despawnList.clear();
@@ -338,9 +338,9 @@ void EntitySystemImpl::deserialize(proto::EntitySystem::Reader r)
 			continue;
 		}
 
-		ref.traitThen<TileEntityTrait>([&](TileEntity &ent) {
-			ent.pos = pos;
-		});
+		if (auto *ent = ref.trait<TileEntityTrait>()) {
+			ent->pos = pos;
+		}
 	}
 
 	for (auto &coll: collections_) {
