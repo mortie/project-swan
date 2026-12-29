@@ -1,8 +1,21 @@
 #include "EntityCollection.h"
 
 #include "WorldPlane.h"
+#include "EntityCollectionImpl.h"
 
 namespace Swan {
+
+Entity *EntityRef::get()
+{ return coll_->getEntityFromEntry(entry_); }
+
+const Entity *EntityRef::get() const
+{ return coll_->getEntityFromEntry(entry_); }
+
+Body *EntityRef::getBody()
+{ return coll_->getEntityBodyFromEntry(entry_); }
+
+const Body *EntityRef::getBody() const
+{ return coll_->getEntityBodyFromEntry(entry_); }
 
 void EntityRef::serialize(proto::EntityRef::Builder w)
 {
@@ -23,6 +36,11 @@ void EntityRef::deserialize(Ctx &ctx, proto::EntityRef::Reader r)
 		coll_ = nullptr;
 		id_ = 0;
 	}
+}
+
+EntityRef EntityCollection::currentEntity()
+{
+	return currentEntry_ ? EntityRef(this, currentEntry_) : EntityRef();
 }
 
 }

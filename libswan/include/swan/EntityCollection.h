@@ -1,11 +1,14 @@
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <typeindex>
 #include <functional>
 #include <stdint.h>
 
+#include "SlotAllocator.h"
 #include "common.h"
 #include "Entity.h"
 #include "traits/BodyTrait.h"
@@ -17,88 +20,53 @@ namespace Swan {
 class EntityCollection;
 class EntitySystemImpl;
 
+struct GenericEntityEntry {
+	uint64_t id;
+};
+
 class EntityRef {
 public:
-	EntityRef(): coll_(nullptr), id_(0)
+	EntityRef() {}
+	EntityRef(EntityCollection *coll, GenericEntityEntry *entry):
+		id_(entry->id),
+		coll_(coll),
+		entry_(entry)
 	{}
-	EntityRef(const EntityRef &other): coll_(other.coll_), id_(other.id_)
-	{}
-	EntityRef(EntityCollection *coll, uint64_t id):
-		coll_(coll), id_(id)
-	{}
 
-	EntityRef &operator=(const EntityRef &other)
-	{
-		coll_ = other.coll_;
-		id_ = other.id_;
-		return *this;
-	}
+	bool exists() const { return entry_ && id_ == entry_->id; };
+	operator bool() const { return exists(); }
 
-	operator bool()
-	{
-		return exists();
-	}
-
-	bool isNil()
-	{
-		return coll_ == nullptr;
-	}
-
-	Entity *operator->()
-	{
-		return get();
-	}
-
-	Entity &operator*()
-	{
-		return *get();
-	}
-
-	bool operator==(const EntityRef &other) const
-	{
-		return coll_ == other.coll_ && id_ == other.id_;
-	}
-
-	template<typename Func>
-	EntityRef &then(Func func);
-
-	bool exists() const;
 	Entity *get();
 	const Entity *get() const;
+
+	Entity &operator*() { return *get(); }
+	const Entity &operator*() const { return *get(); }
+	Entity *operator->() { return get(); }
+	const Entity *operator->() const { return get(); }
+
 	Body *getBody();
+	const Body *getBody() const;
 
 	template<typename T>
-	T *as()
-	{
-		return dynamic_cast<T *>(get());
-	}
+	T *as() { return dynamic_cast<T *>(get()); }
 
 	template<typename Trait>
 	auto *trait();
 
-	template<typename Trait, typename Func>
-	void traitThen(Func func);
-
-	uint64_t id() const
-	{
-		return id_;
-	}
-
-	EntityCollection *collection() const
-	{
-		return coll_;
-	}
+	uint64_t id() const { return id_; }
+	EntityCollection *collection() { return coll_; }
+	const EntityCollection *collection() const { return coll_; }
 
 	void serialize(proto::EntityRef::Builder w);
 	void deserialize(Ctx &ctx, proto::EntityRef::Reader r);
 
-	friend std::ostream &operator<<(std::ostream &os, const EntityRef &ref);
-
 private:
-	EntityCollection *coll_;
-	uint64_t id_;
+	// Invariant: All these values are either valid pointers,
+	// or their initial values
+	uint64_t id_ = 0;
+	EntityCollection *coll_ = nullptr;
+	GenericEntityEntry *entry_;
 
-	friend EntitySystemImpl;
 	friend std::hash<EntityRef>;
 };
 
@@ -111,22 +79,20 @@ public:
 
 	virtual ~EntityCollection() = default;
 
-	template<typename Ent, typename ... Args>
-	EntityRef spawn(Ctx &ctx, Args && ... args);
+	template<typename Ent, typename ...Args>
+	EntityRef spawn(Ctx &ctx, Args &&...args);
 	template<typename Ent>
 	EntityRef spawnMove(Ctx &ctx, Ent &&ent);
 
 	EntityRef currentEntity();
 
-	virtual const std::string &name() = 0;
-	virtual std::type_index type() = 0;
+	virtual const std::string &name() const = 0;
+	virtual std::type_index type() const = 0;
 
 	// TODO: This should track updates cleverly
 	virtual bool hasUpdated() = 0;
 
 	virtual size_t size() = 0;
-	virtual Entity *get(uint64_t id) = 0;
-	virtual Body *getBody(uint64_t id) = 0;
 
 	virtual EntityRef spawn(Ctx &ctx) = 0;
 	virtual EntityRef spawn(Ctx &ctx, kj::BufferedInputStream &data) = 0;
@@ -135,8 +101,11 @@ public:
 	virtual void tick2(Ctx &ctx, float dt) = 0;
 	virtual void tickDone(Ctx &ctx) = 0;
 	virtual void draw(Ctx &ctx, Cygnet::Renderer &rnd) = 0;
-	virtual void erase(Ctx &ctx, uint64_t id) = 0;
+	virtual void erase(Ctx &ctx, EntityRef ref) = 0;
 	virtual void onWorldLoaded(Ctx &ctx) = 0;
+
+	virtual Entity *getEntityFromEntry(GenericEntityEntry *entry) = 0;
+	virtual Body *getEntityBodyFromEntry(GenericEntityEntry *entry) = 0;
 
 	virtual void serialize(
 		Ctx &ctx, proto::EntitySystem::Collection::Builder w) = 0;
@@ -149,8 +118,30 @@ public:
 		Ctx &ctx, mp_proto::EntityCollectionUpdate::Reader r) = 0;
 
 protected:
-	uint64_t currentId_;
+	GenericEntityEntry *currentEntry_ = nullptr;
 };
+
+template<typename Trait>
+auto *EntityRef::trait()
+{
+	using Tag = typename Trait::Tag;
+	auto *t = dynamic_cast<Trait *>(get());
+	if (!t) {
+		return (decltype(&t->get(Tag{}))) nullptr;
+	}
+
+	return &t->get(Tag{});
+};
+
+inline std::ostream &operator<<(std::ostream &os, const EntityRef &ref)
+{
+	if (ref.exists()) {
+		os << "(EntityRef" << ref.collection()->name() << " #" << ref.id() << ')';
+	} else {
+		os << "(EntityRef nil)";
+	}
+	return os;
+}
 
 }
 
@@ -161,8 +152,8 @@ struct hash<Swan::EntityRef> {
 	size_t operator()(const Swan::EntityRef &ref) const
 	{
 		return
-			std::hash<Swan::EntityCollection *>{}(ref.coll_) ^
-			std::hash<uint64_t>{}(ref.id_);
+			std::hash<uint64_t>{}(ref.id()) ^
+			std::hash<void *>{}(ref.coll_);
 	}
 };
 

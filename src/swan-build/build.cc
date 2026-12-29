@@ -683,7 +683,7 @@ bool build(const char *modPath, const char *swanPath)
 		"-Wall",
 		"-Werror",
 		"-fPIC",
-		"-O2",
+		SWAN_OPTIMIZATION_FLAG,
 	};
 
 	return buildMod({

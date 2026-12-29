@@ -4,39 +4,22 @@
 #include "WorldPlane.h"
 #include "GameIO.h"
 #include "kjutil.h"
+#include "SlotAllocator.h"
+#include <cstdint>
 #include <fstream>
 
 #include <capnp/message.h>
 #include <capnp/serialize-packed.h>
+#include <memory>
+#include <new>
+#include <type_traits>
+#include <unordered_map>
 
 namespace Swan {
 
 template<typename Ent>
 class EntityCollectionImpl final: public EntityCollection {
 public:
-	struct Wrapper {
-		template<typename ... Args>
-		Wrapper(Args && ... args): ent(std::forward<Args>(args)...)
-		{}
-
-		Wrapper(Wrapper &&other):
-			ent(std::move(other.ent)), id(other.id)
-		{}
-		Wrapper(const Wrapper &) = delete;
-
-		Wrapper &operator=(Wrapper &&other)
-		{
-			ent = std::move(other.ent);
-			id = other.id;
-			return *this;
-		}
-
-		Wrapper &operator=(const Wrapper &) = delete;
-
-		Ent ent;
-		uint64_t id;
-	};
-
 	EntityCollectionImpl(std::string name): name_(std::move(name))
 	{}
 
@@ -47,28 +30,14 @@ public:
 	EntityRef spawn(Ctx &ctx) override;
 	EntityRef spawn(Ctx &ctx, kj::BufferedInputStream &data) override;
 
-	size_t size() override
-	{
-		return entities_.size();
-	}
-
-	Entity *get(uint64_t id) override;
-	Body *getBody(uint64_t id) override;
-
-	const std::string &name() override
-	{
-		return name_;
-	}
-
-	std::type_index type() override
-	{
-		return typeid(Ent);
-	}
+	size_t size() override { return alloc_.size(); }
+	const std::string &name() const override { return name_; }
+	std::type_index type() const override { return typeid(Ent); }
 
 	bool hasUpdated() override
 	{
 		return (
-			entities_.size() > 0 ||
+			size() > 0 ||
 			newEntitiesThisTick_.size() > 0 ||
 			despawnedEntitiesThisTick_.size() > 0);
 	}
@@ -78,8 +47,11 @@ public:
 	void tick2(Ctx &ctx, float dt) override;
 	void tickDone(Ctx &ctx) override;
 	void draw(Ctx &ctx, Cygnet::Renderer &rnd) override;
-	void erase(Ctx &ctx, uint64_t id) override;
+	void erase(Ctx &ctx, EntityRef ref) override;
 	void onWorldLoaded(Ctx &ctx) override;
+
+	Entity *getEntityFromEntry(GenericEntityEntry *entry) override;
+	Body *getEntityBodyFromEntry(GenericEntityEntry *entry) override;
 
 	void serialize(
 		Ctx &ctx, proto::EntitySystem::Collection::Builder w) override;
@@ -91,117 +63,55 @@ public:
 	void deserializeUpdates(
 		Ctx &ctx, mp_proto::EntityCollectionUpdate::Reader w) override;
 
+private:
+	struct AllocEntry:
+		GenericEntityEntry,
+		SlotAllocatorDetail::DefaultEntry<Ent>
+	{};
+
+	struct AllocSpec: SlotAllocatorDetail::DefaultSpec<Ent> {
+		using Entry = AllocEntry;
+	};
+
+	using Alloc = SlotAllocator<Ent, AllocSpec>;
+
+	struct Slot {
+		SlotAllocatorDetail::Index index = 0;
+		Alloc::Entry *entry = nullptr;
+	};
+
+	template<typename ...Args>
+	AllocEntry *allocEntity(uint64_t id, Args &&...args);
+	void eraseSlot(Ctx &ctx, Slot slot);
+
+	template<typename Func>
+	void iterate(Func func);
+
 	const std::string name_;
-	uint64_t nextId_ = 0;
-	std::vector<Wrapper> entities_;
-	std::unordered_map<uint64_t, size_t> idToIndex_;
+	Alloc alloc_;
+	uint64_t nextId_ = 1;
 	bool hasTicked_ = false;
+	std::unordered_map<uint64_t, Slot> idToSlot_;
 	std::vector<uint64_t> newEntitiesThisTick_;
 	std::vector<uint64_t> despawnedEntitiesThisTick_;
 };
-
-/*
- * EntityRef
- */
-
-template<typename Func>
-inline EntityRef &EntityRef::then(Func func)
-{
-	Entity *ent = coll_->get(id_);
-
-	if (ent != nullptr) {
-		func(ent);
-	}
-
-	return *this;
-}
-
-inline Entity *EntityRef::get()
-{
-	if (!coll_) {
-		return nullptr;
-	}
-
-	return coll_->get(id_);
-}
-
-inline const Entity *EntityRef::get() const
-{
-	if (!coll_) {
-		return nullptr;
-	}
-
-	return coll_->get(id_);
-}
-
-inline Body *EntityRef::getBody()
-{
-	if (!coll_) {
-		return nullptr;
-	}
-
-	return coll_->getBody(id_);
-}
-
-template<typename Trait>
-inline auto *EntityRef::trait()
-{
-	using Tag = typename Trait::Tag;
-	auto *t = dynamic_cast<Trait *>(get());
-	if (!t) {
-		return (decltype(&t->get(Tag{}))) nullptr;
-	}
-
-	return &t->get(Tag{});
-}
-
-template<typename Trait, typename Func>
-inline void EntityRef::traitThen(Func func)
-{
-	auto *t = trait<Trait>();
-
-	if (t) {
-		func(*t);
-	}
-}
-
-inline bool EntityRef::exists() const
-{
-	return get() != nullptr;
-}
-
-
-inline std::ostream &operator<<(std::ostream &os, const EntityRef &ref)
-{
-	if (ref.exists()) {
-		os << "(EntityRef " << ref.collection()->name() << " #" << ref.id() << ')';
-	} else {
-		os << "(EntityRef nil)";
-	}
-	return os;
-}
 
 /*
  * EntityCollection
  */
 
 template<typename Ent, typename ... Args>
-inline EntityRef EntityCollection::spawn(Ctx &ctx, Args &&...args)
+EntityRef EntityCollection::spawn(Ctx &ctx, Args &&...args)
 {
 	auto *impl = (EntityCollectionImpl<Ent> *)this;
 	return impl->spawn(ctx, std::forward<Args>(args)...);
 }
 
 template<typename Ent>
-inline EntityRef EntityCollection::spawnMove(Ctx &ctx, Ent &&ent)
+EntityRef EntityCollection::spawnMove(Ctx &ctx, Ent &&ent)
 {
 	auto *impl = (EntityCollectionImpl<Ent> *)this;
 	return impl->spawnMove(ctx, std::move(ent));
-}
-
-inline EntityRef EntityCollection::currentEntity()
-{
-	return {this, currentId_};
 }
 
 /*
@@ -209,198 +119,191 @@ inline EntityRef EntityCollection::currentEntity()
  */
 
 template<typename Ent>
-template<typename ... Args>
-inline EntityRef EntityCollectionImpl<Ent>::spawn(Ctx &ctx, Args &&... args)
+template<typename ...Args>
+EntityCollectionImpl<Ent>::AllocEntry *
+EntityCollectionImpl<Ent>::allocEntity(uint64_t id, Args &&...args)
+{
+	auto [index, entry] = alloc_.alloc(std::forward<Args>(args)...);
+	entry->id = id;
+	Slot &slot = idToSlot_[id];
+	slot.index = index;
+	slot.entry = entry;
+	newEntitiesThisTick_.push_back(id);
+	return entry;
+}
+
+template<typename Ent>
+void EntityCollectionImpl<Ent>::eraseSlot(Ctx &ctx, Slot slot)
+{
+	ZoneScopedN(__PRETTY_FUNCTION__);
+
+	if (slot.entry->id == 0) {
+		Swan::warn
+			<< "Attempt to delete non-existent '" << name_
+			<< "' entity slot\n";
+		return;
+	}
+
+	despawnedEntitiesThisTick_.push_back(slot.entry->id);
+
+	if constexpr (std::is_base_of_v<BodyTrait, Ent> ) {
+		Body &body = slot.entry->get().get(BodyTrait::Tag{});
+		ctx.plane.getChunk(body.chunkPos).entities_.erase(EntityRef(this, slot.entry));
+	}
+
+	slot.entry->id = 0;
+	alloc_.erase(slot.index);
+	idToSlot_.erase(slot.entry->id);
+}
+
+template<typename Ent>
+template<typename Func>
+void EntityCollectionImpl<Ent>::iterate(Func func)
+{
+	for (auto &entry: alloc_) {
+		currentEntry_ = &entry;
+		func(entry);
+	}
+	currentEntry_ = nullptr;
+}
+
+template<typename Ent>
+template<typename ...Args>
+EntityRef EntityCollectionImpl<Ent>::spawn(Ctx &ctx, Args &&...args)
 {
 	uint64_t id = nextId_++;
-	auto prevCurrentId = currentId_;
-	currentId_ = id;
 
-	size_t index = entities_.size();
-	auto &w = entities_.emplace_back(ctx, std::forward<Args>(args)...);
-
-	idToIndex_[id] = index;
-	w.id = id;
+	auto *entry = allocEntity(id, ctx, std::forward<Args>(args)...);
 	newEntitiesThisTick_.push_back(id);
 
 	if constexpr (std::is_base_of_v<BodyTrait, Ent> ) {
-		Body &body = w.ent.get(BodyTrait::Tag{});
+		Body &body = entry->get().get(BodyTrait::Tag{});
+		body.pos -= body.size / 2;
+		body.chunkPos = chunkPos({tilePos(body.pos)});
+		auto &chunk = ctx.plane.getChunk(body.chunkPos);
+		chunk.entities_.insert(EntityRef(this, entry));
+	}
+
+	return EntityRef(this, entry);
+}
+
+template<typename Ent>
+EntityRef EntityCollectionImpl<Ent>::spawnMove(Ctx &ctx, Ent &&ent)
+{
+	uint64_t id = nextId_++;
+
+	AllocEntry *entry = allocEntity(id, std::move(ent));
+	newEntitiesThisTick_.push_back(id);
+
+	if constexpr (std::is_base_of_v<BodyTrait, Ent> ) {
+		Body &body = entry->get().get(BodyTrait::Tag{});
 		body.pos -= body.size / 2;
 		body.chunkPos = chunkPos({tilePos(body.pos)});
 		auto &chunk = ctx.plane.getChunk(body.chunkPos);
 		chunk.entities_.insert({this, id});
 	}
 
-	currentId_ = prevCurrentId;
-	return {this, id};
+	return EntityRef(this, entry);
 }
 
 template<typename Ent>
-inline EntityRef EntityCollectionImpl<Ent>::spawnMove(Ctx &ctx, Ent &&ent)
+EntityRef EntityCollectionImpl<Ent>::spawn(Ctx &ctx)
 {
-	uint64_t id = nextId_++;
-	auto prevCurrentId = currentId_;
-	currentId_ = id;
-
-	size_t index = entities_.size();
-	auto &w = entities_.emplace_back(std::move(ent));
-
-	idToIndex_[id] = index;
-	w.id = id;
-	newEntitiesThisTick_.push_back(id);
-
-	if constexpr (std::is_base_of_v<BodyTrait, Ent> ) {
-		Body &body = w.ent.get(BodyTrait::Tag{});
-		body.pos -= body.size / 2;
-		body.chunkPos = chunkPos({tilePos(body.pos)});
-		auto &chunk = ctx.plane.getChunk(body.chunkPos);
-		chunk.entities_.insert({this, id});
-	}
-
-	currentId_ = prevCurrentId;
-	return {this, id};
+	AllocEntry *entry = allocEntity(nextId_++, ctx);
+	return EntityRef(this, entry);
 }
 
 template<typename Ent>
-inline EntityRef EntityCollectionImpl<Ent>::spawn(Ctx &ctx)
-{
-	uint64_t id = nextId_++;
-	auto prevCurrentId = currentId_;
-	currentId_ = id;
-
-	size_t index = entities_.size();
-	auto &w = entities_.emplace_back(ctx);
-
-	w.id = id;
-	idToIndex_[id] = index;
-
-	currentId_ = prevCurrentId;
-	newEntitiesThisTick_.push_back(id);
-	return {this, id};
-}
-
-template<typename Ent>
-inline EntityRef EntityCollectionImpl<Ent>::spawn(
+EntityRef EntityCollectionImpl<Ent>::spawn(
 	Ctx &ctx, kj::BufferedInputStream &data)
 {
-	auto ent = spawn(ctx);
+	AllocEntry *entry = allocEntity(nextId_++, ctx);
 
-	auto prevCurrentId = currentId_;
-	currentId_ = ent.id();
+	newEntitiesThisTick_.push_back(entry->id);
+
+	auto *prevCurrentEntry = currentEntry_;
+	currentEntry_ = entry;
 
 	capnp::PackedMessageReader reader(data);
 	try {
-		Ent *e = (Ent *)ent.get();
-		e->deserialize(ctx, reader);
+		entry->get().deserialize(ctx, reader);
 	} catch (std::exception &ex) {
 		warn << "Failed to spawn " << name_ << ": " << ex.what();
-		erase(ctx, ent);
+		erase(ctx, EntityRef(this, entry));
 		return {};
 	}
 
-	currentId_ = prevCurrentId;
-	return ent;
+	currentEntry_ = prevCurrentEntry;
+	return EntityRef(this, entry);
 }
 
 template<typename Ent>
-inline Entity *EntityCollectionImpl<Ent>::get(uint64_t id)
-{
-	auto indexIt = idToIndex_.find(id);
-
-	if (indexIt == idToIndex_.end()) {
-		return nullptr;
-	}
-
-	return &entities_[indexIt->second].ent;
-}
-
-template<typename Ent>
-inline Body *EntityCollectionImpl<Ent>::getBody(uint64_t id)
-{
-	if constexpr (std::is_base_of_v<BodyTrait, Ent> ) {
-		auto indexIt = idToIndex_.find(id);
-		if (indexIt == idToIndex_.end()) {
-			return nullptr;
-		}
-
-		return &entities_[indexIt->second].ent.get(BodyTrait::Tag{});
-	}
-	else {
-		return nullptr;
-	}
-}
-
-template<typename Ent>
-inline void EntityCollectionImpl<Ent>::update(Ctx &ctx, float dt)
+void EntityCollectionImpl<Ent>::update(Ctx &ctx, float dt)
 {
 	ZoneScopedN(__PRETTY_FUNCTION__);
-	for (auto &w: entities_) {
-		ZoneScopedN("update");
-		currentId_ = w.id;
-		w.ent.update(ctx, dt);
-	}
+	iterate([&](AllocEntry &entry) {
+		entry.get().update(ctx, dt);
+	});
 }
 
 template<typename Ent>
-inline void EntityCollectionImpl<Ent>::tick(Ctx &ctx, float dt)
+void EntityCollectionImpl<Ent>::tick(Ctx &ctx, float dt)
 {
 	ZoneScopedN(__PRETTY_FUNCTION__);
-	for (auto &w: entities_) {
+
+	iterate([&](AllocEntry &entry) {
 		ZoneScopedN("tick");
-		currentId_ = w.id;
-		w.ent.tick(ctx, dt);
+		entry.get().tick(ctx, dt);
 
 		if constexpr (std::is_base_of_v<BodyTrait, Ent> ) {
-			Body &body = w.ent.get(BodyTrait::Tag{});
+			Body &body = entry.get().get(BodyTrait::Tag{});
 			auto newChunkPos = chunkPos(tilePos(body.pos));
 			if (hasTicked_ && newChunkPos == body.chunkPos) {
-				continue;
+				return;
 			}
 
-			EntityRef ref{this, w.id};
+			EntityRef ref(this, &entry);
 			ctx.plane.getChunk(body.chunkPos).entities_.erase(ref);
 			ctx.plane.getChunk(newChunkPos).entities_.insert(ref);
 			body.chunkPos = newChunkPos;
 		}
-	}
+	});
 
 	hasTicked_ = true;
 }
 
 template<typename Ent>
-inline void EntityCollectionImpl<Ent>::tick2(Ctx &ctx, float dt)
+void EntityCollectionImpl<Ent>::tick2(Ctx &ctx, float dt)
 {
 	ZoneScopedN(__PRETTY_FUNCTION__);
-	for (auto &w: entities_) {
+	iterate([&](AllocEntry &entry) {
 		ZoneScopedN("tick2");
-		currentId_ = w.id;
-		w.ent.tick2(ctx, dt);
-	}
+		entry.get().tick2(ctx, dt);
+	});
 }
 
 template<typename Ent>
-inline void EntityCollectionImpl<Ent>::tickDone(Ctx &ctx)
+void EntityCollectionImpl<Ent>::tickDone(Ctx &ctx)
 {
 	newEntitiesThisTick_.clear();
 	despawnedEntitiesThisTick_.clear();
 }
 
-
 template<typename Ent>
-inline void EntityCollectionImpl<Ent>::draw(Ctx &ctx, Cygnet::Renderer &rnd)
+void EntityCollectionImpl<Ent>::draw(Ctx &ctx, Cygnet::Renderer &rnd)
 {
 	ZoneScopedN(__PRETTY_FUNCTION__);
-	for (auto &w: entities_) {
+	iterate([&](AllocEntry &entry) {
 		ZoneScopedN("draw");
-		w.ent.draw(ctx, rnd);
-	}
+		entry.get().draw(ctx, rnd);
+	});
 
 	if constexpr (std::is_base_of_v<BodyTrait, Ent> ) {
 		if (ctx.game.debug_.drawCollisionBoxes) {
-			for (auto &w: entities_) {
-				auto &body = w.ent.get(BodyTrait::Tag{});
+			iterate([&](AllocEntry &entry) {
+				auto &body = entry.get().get(BodyTrait::Tag{});
 				rnd.drawRect({body.pos, body.size});
-			}
+			});
 		}
 	}
 
@@ -410,48 +313,43 @@ inline void EntityCollectionImpl<Ent>::draw(Ctx &ctx, Cygnet::Renderer &rnd)
 }
 
 template<typename Ent>
-inline void EntityCollectionImpl<Ent>::erase(Ctx &ctx, uint64_t id)
+void EntityCollectionImpl<Ent>::erase(Ctx &ctx, EntityRef ref)
 {
-	ZoneScopedN(__PRETTY_FUNCTION__);
-	auto indexIt = idToIndex_.find(id);
-	if (indexIt == idToIndex_.end()) {
-		Swan::warn
-			<< "Attempt to delete non-existent '" << typeid(Ent).name()
-			<< "' entity with ID " << id;
-		return;
-	}
+    if (!ref) {
+        return;
+    }
 
-	despawnedEntitiesThisTick_.push_back(id);
-	size_t index = indexIt->second;
+    assert(ref.collection() == this);
+    eraseSlot(ctx, idToSlot_[ref.id()]);
+}
 
+template<typename Ent>
+void EntityCollectionImpl<Ent>::onWorldLoaded(Ctx &ctx)
+{
+	iterate([&](AllocEntry &entry) {
+		entry.get().onWorldLoaded(ctx);
+	});
+}
+
+template<typename Ent>
+Entity *EntityCollectionImpl<Ent>::getEntityFromEntry(GenericEntityEntry *entry)
+{
+	return &(static_cast<AllocEntry *>(entry)->get());
+}
+
+template<typename Ent>
+Body *EntityCollectionImpl<Ent>::getEntityBodyFromEntry(GenericEntityEntry *entry)
+{
 	if constexpr (std::is_base_of_v<BodyTrait, Ent> ) {
-		auto &w = entities_[index];
-		Body &body = w.ent.get(BodyTrait::Tag{});
-		ctx.plane.getChunk(body.chunkPos).entities_.erase({this, w.id});
+		AllocEntry *ent = static_cast<AllocEntry *>(entry);
+		return &ent->get().get(BodyTrait::Tag{});
 	}
 
-	if (index == entities_.size() - 1) {
-		entities_.pop_back();
-		idToIndex_.erase(id);
-		return;
-	}
-
-	entities_[index] = std::move(entities_.back());
-	entities_.pop_back();
-	idToIndex_.erase(id);
-	idToIndex_[entities_[index].id] = index;
+	return nullptr;
 }
 
 template<typename Ent>
-inline void EntityCollectionImpl<Ent>::onWorldLoaded(Ctx &ctx)
-{
-	for (auto &w: entities_) {
-		w.ent.onWorldLoaded(ctx);
-	}
-}
-
-template<typename Ent>
-inline void EntityCollectionImpl<Ent>::serialize(
+void EntityCollectionImpl<Ent>::serialize(
 	Ctx &ctx, proto::EntitySystem::Collection::Builder w)
 {
 	std::string sanitizedName;
@@ -470,13 +368,14 @@ inline void EntityCollectionImpl<Ent>::serialize(
 
 	w.setName(name_);
 	w.setNextID(nextId_);
-	auto entities = w.initEntities(entities_.size());
-	for (size_t i = 0; i < entities_.size(); ++i) {
-		auto &wrapper = entities_[i];
-		entities[i].setId(wrapper.id);
+	auto entities = w.initEntities(alloc_.size());
+	size_t i = 0;
+	iterate([&](AllocEntry &entry) {
+		auto &ent = entry.get();
+		entities[i].setId(entry.id);
 
 		capnp::MallocMessageBuilder mb;
-		wrapper.ent.serialize(ctx, mb);
+		ent.serialize(ctx, mb);
 
 		stream.clear();
 		capnp::writePackedMessage(stream, mb);
@@ -486,7 +385,7 @@ inline void EntityCollectionImpl<Ent>::serialize(
 		memcpy(&data.front(), &arr.front(), arr.size());
 
 		if (ctx.game.debug_.outputEntityProto) {
-			auto path = cat("ent.", sanitizedName, ".", wrapper.id, ".bin");
+			auto path = cat("ent.", sanitizedName, ".", entry.id, ".bin");
 			std::ofstream f(path);
 			if (f) {
 				info << "Writing entity to " << path << "...";
@@ -495,36 +394,39 @@ inline void EntityCollectionImpl<Ent>::serialize(
 				warn << "Failed to open " << path << '!';
 			}
 		}
-	}
+	});
 }
 
 template<typename Ent>
-inline void EntityCollectionImpl<Ent>::deserialize(
+void EntityCollectionImpl<Ent>::deserialize(
 	Ctx &ctx, proto::EntitySystem::Collection::Reader r)
 {
-	entities_.clear();
-	idToIndex_.clear();
+	iterate([&](AllocEntry &entry) {
+		entry.id = 0;
+	});
+	alloc_.clear();
+
 	nextId_ = r.getNextID();
 	hasTicked_ = false;
 
-	entities_.reserve(r.getEntities().size());
 	for (auto entity: r.getEntities()) {
-		size_t index = entities_.size();
-		currentId_ = entity.getId();
-		auto &wrapper = entities_.emplace_back(ctx);
-		wrapper.id = entity.getId();
+		auto [index, entry] = alloc_.alloc(ctx);
+		entry->id = entity.getId();
+		currentEntry_ = entry;
 
 		auto data = entity.getData();
 		kj::ArrayInputStream stream(data);
 		capnp::PackedMessageReader reader(stream);
 		try {
-			wrapper.ent.deserialize(ctx, reader);
-			idToIndex_[wrapper.id] = index;
+			entry->get().deserialize(ctx, reader);
 		} catch (std::exception &ex) {
 			warn << "Failed to deserialize " << name_ << " entity: " << ex.what();
-			entities_.pop_back();
+			entry->id = 0;
+			alloc_.erase(index);
 		}
 	}
+
+	currentEntry_ = nullptr;
 }
 
 template<typename Ent>
@@ -545,21 +447,21 @@ void EntityCollectionImpl<Ent>::serializeUpdates(
 		despawnedEntities.set(i++, id);
 	}
 
-	std::vector<size_t> updatedIndexes;
-	for (size_t i = 0; i < entities_.size(); ++i) {
-		if (entities_[i].ent.hasUpdated()) {
-			updatedIndexes.push_back(i);
+	std::vector<AllocEntry *> updatedSlots;
+	iterate([&](AllocEntry &entry) {
+		if (entry.get().hasUpdated()) {
+			updatedSlots.push_back(&entry);
 		}
-	}
+	});
 
-	auto entities = w.initUpdatedEntities(updatedIndexes.size());
-	for (size_t i = 0; size_t index: updatedIndexes) {
-		auto &wrapper = entities_[index];
-		auto entity = entities[i++];
-		entity.setId(wrapper.id);
+	auto entities = w.initUpdatedEntities(updatedSlots.size());
+	size_t index = 0;
+	for (auto entry: updatedSlots) {
+		auto entity = entities[index++];
+		entity.setId(entry->id);
 
 		capnp::MallocMessageBuilder mb;
-		wrapper.ent.serializeUpdates(ctx, mb);
+		entry->get().serializeUpdates(ctx, mb);
 
 		stream.clear();
 		capnp::writePackedMessage(stream, mb);
@@ -575,42 +477,39 @@ void EntityCollectionImpl<Ent>::deserializeUpdates(
 	Ctx &ctx, mp_proto::EntityCollectionUpdate::Reader r)
 {
 	// Despawn despawned entities
-	for (auto id: r.getDespawnedEntities()) {
-		erase(ctx, id);
+	for (uint64_t id: r.getDespawnedEntities()) {
+		eraseSlot(ctx, idToSlot_[id]);
 	}
 
 	// Spawn new entities
-	for (auto id: r.getNewEntities()) {
-		if (idToIndex_.contains(id)) {
+	for (uint64_t id: r.getNewEntities()) {
+		if (idToSlot_.contains(id)) {
 			warn << "Was told that ID " << id << " just spawned, but it already exists!";
 			continue;
 		}
 
-		size_t index = entities_.size();
-		auto &w = entities_.emplace_back(ctx);
-		w.id = id;
-		idToIndex_[id] = index;
+		allocEntity(id, ctx);
 	}
 
 	// Deserialize updated entities
 	for (auto entity: r.getUpdatedEntities()) {
 		uint64_t id = entity.getId();
 
-		auto it = idToIndex_.find(id);
-		if (it == idToIndex_.end()) {
+		auto it = idToSlot_.find(id);
+		if (it == idToSlot_.end()) {
 			warn << "Update for non-existent entity with ID " << id;
 			continue;
 		}
 
-		auto &wrapper = entities_[it->second];
+		Slot &slot = it->second;
 
 		// This is gonna need some updates for netcode optimization too
 		auto data = entity.getData();
 		kj::ArrayInputStream stream(data);
 		capnp::PackedMessageReader reader(stream);
-		currentId_ = id;
+		currentEntry_ = slot.entry;
 		try {
-			wrapper.ent.deserializeUpdates(ctx, reader);
+			slot.entry->get().deserializeUpdates(ctx, reader);
 		} catch (std::exception &ex) {
 			warn << "Failed to deserialize " << name_ << " entity: " << ex.what();
 		}

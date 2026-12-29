@@ -27,9 +27,9 @@ void ItemFanTileEntity::update(Swan::Ctx &ctx, float dt)
 			pickup_ = found.ref;
 		}
 
-		found.ref.traitThen<Swan::PhysicsBodyTrait>([&](auto &physics) {
-			physics.applyForce(force);
-		});
+		if (auto physics = found.ref.trait<Swan::PhysicsBodyTrait>()) {
+			physics->applyForce(force);
+		}
 	}
 }
 

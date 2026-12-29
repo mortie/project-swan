@@ -603,7 +603,7 @@ void PlayerEntity::drawUI(Swan::Ctx &ctx, Cygnet::Renderer &rnd)
 	}, Cygnet::Anchor::BOTTOM);
 
 	// Do we have another inventory?
-	if (!auxInventoryEntity_.isNil()) {
+	if (auxInventoryEntity_) {
 		auxInventory_ = auxInventoryEntity_->trait<Swan::InventoryTrait>();
 		if (!auxInventory_) {
 			auxInventoryEntity_ = {};

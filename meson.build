@@ -152,6 +152,7 @@ if get_option('swan_cxx_is_mingw')
 else
   swanbuild_args += '-DSWAN_CXX_IS_MINGW=0'
 endif
+swanbuild_args += '-DSWAN_OPTIMIZATION_FLAG="-O' + get_option('optimization') + '"'
 
 # This is needed to work around Meson + GNU linker weirdness:
 # https://github.com/mesonbuild/meson/issues/6036
@@ -171,7 +172,6 @@ executable(
   'swan',
   'src/swan-build/build.cc',
   'src/swan/main.cc',
-  swan_proto,
   install: true,
   install_rpath: bin_rpath,
   dependencies: swan_deps,
@@ -200,7 +200,6 @@ executable(
 executable(
   'swan-scanner',
   'src/swan-scanner/main.cc',
-  swan_proto,
   install: false,
   dependencies: swan_deps,
   override_options: ['b_asneeded=false'],
