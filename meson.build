@@ -172,7 +172,6 @@ executable(
   'swan',
   'src/swan-build/build.cc',
   'src/swan/main.cc',
-  swan_proto,
   install: true,
   install_rpath: bin_rpath,
   dependencies: swan_deps,
@@ -201,7 +200,6 @@ executable(
 executable(
   'swan-scanner',
   'src/swan-scanner/main.cc',
-  swan_proto,
   install: false,
   dependencies: swan_deps,
   override_options: ['b_asneeded=false'],

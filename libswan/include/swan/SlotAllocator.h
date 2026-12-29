@@ -106,6 +106,33 @@ public:
 
 	void clear();
 
+	// This is kept since it can be useful when debugging slot allocator internals
+#if 0
+	void dump()
+	{
+		std::cerr << "<DUMP>\n";
+		std::cerr << "used=" << used_ << ", free=" << free_ << '\n';
+		std::cerr << "chunks=" << chunks_.size() << ", size=" << size() << '\n';
+
+		std::cerr << "Used:\n";
+		for (Index index = used_; index != NULL_INDEX;) {
+			Slot *slot = getSlot(index);
+			std::cerr << "* " << index << ": prev=" << slot->prev << ", next=" << slot->next <<'\n';
+			assert(index != slot->next);
+			index = slot->next;
+		}
+
+		std::cerr << "Free:\n";
+		for (Index index = free_; index != NULL_INDEX;) {
+			Slot *slot = getSlot(index);
+			std::cerr << "* " << index << ": prev=" << slot->prev << ", next=" << slot->next <<'\n';
+			assert(index != slot->next);
+			index = slot->next;
+		}
+		std::cerr << "</DUMP>\n";
+	}
+#endif
+
 private:
 	using Slot = Slot<Entry>;
 	using Chunk = std::array<Slot, Spec::CHUNK_SIZE>;
@@ -178,6 +205,9 @@ void SlotAllocator<T, Spec>::erase(Index index)
 {
 	assert(index != NULL_INDEX);
 	Slot *slot = getSlot(index);
+	if (used_ == index) {
+		used_ = slot->next;
+	}
 	if (slot->prev != NULL_INDEX) {
 		getSlot(slot->prev)->next = slot->next;
 	}
