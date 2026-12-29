@@ -104,6 +104,7 @@ executable(
   'test/KeyValueStore.t.cc',
   'test/rle.t.cc',
   'test/SlotAllocator.t.cc',
+  swan_proto,
   dependencies: [libswan, libcapnp, libkj],
   include_directories: 'include/swan',
 )

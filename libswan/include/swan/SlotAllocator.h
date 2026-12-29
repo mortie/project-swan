@@ -97,6 +97,9 @@ public:
 	std::pair<Index, Entry *> alloc(Args &&...args);
 	void erase(Index index);
 
+	template<typename Func>
+	std::pair<Index, Entry *> allocCustomInit(Func func);
+
 	Entry *get(Index index) { return &getSlot(index)->entry; }
 	T &getValue(Index index) { return getSlot(index)->entry.get(); }
 	size_t size() { return size_; }
@@ -168,6 +171,16 @@ template<typename ...Args>
 std::pair<Index, typename SlotAllocator<T, Spec>::Entry *>
 SlotAllocator<T, Spec>::alloc(Args &&...args)
 {
+	return allocCustomInit([&](Index index, Entry *entry) {
+		entry->create(std::forward<Args>(args)...);
+	});
+}
+
+template<typename T, typename Spec>
+template<typename Func>
+std::pair<Index, typename SlotAllocator<T, Spec>::Entry *>
+SlotAllocator<T, Spec>::allocCustomInit(Func initFunc)
+{
 	if (free_ == NULL_INDEX) [[unlikely]] {
 		allocChunk();
 	}
@@ -180,7 +193,7 @@ SlotAllocator<T, Spec>::alloc(Args &&...args)
 	// Call the constructor before modifying the data structure.
 	// If this throws, we don't need to do anything,
 	// the slot will just remain uninitialized.
-	slot->entry.create(std::forward<Args>(args)...);
+	initFunc(slotIndex, &slot->entry);
 
 	free_ = slot->next;
 	if (free_ != NULL_INDEX) {

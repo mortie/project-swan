@@ -52,6 +52,7 @@ public:
 
 	Entity *getEntityFromEntry(GenericEntityEntry *entry) override;
 	Body *getEntityBodyFromEntry(GenericEntityEntry *entry) override;
+	GenericEntityEntry *getEntryFromID(uint64_t id) override;
 
 	void serialize(
 		Ctx &ctx, proto::EntitySystem::Collection::Builder w) override;
@@ -123,8 +124,13 @@ template<typename ...Args>
 EntityCollectionImpl<Ent>::AllocEntry *
 EntityCollectionImpl<Ent>::allocEntity(uint64_t id, Args &&...args)
 {
-	auto [index, entry] = alloc_.alloc(std::forward<Args>(args)...);
-	entry->id = id;
+	auto [index, entry] = alloc_.allocCustomInit([&](auto index, auto entry) {
+		GenericEntityEntry *prevEntry = currentEntry_;
+		currentEntry_ = entry;
+		entry->id = id;
+		entry->create(std::forward<Args>(args)...);
+		currentEntry_ = prevEntry;
+	});
 	Slot &slot = idToSlot_[id];
 	slot.index = index;
 	slot.entry = entry;
@@ -320,7 +326,7 @@ void EntityCollectionImpl<Ent>::erase(Ctx &ctx, EntityRef ref)
     }
 
     assert(ref.collection() == this);
-    eraseSlot(ctx, idToSlot_[ref.id()]);
+    eraseSlot(ctx, idToSlot_.at(ref.id()));
 }
 
 template<typename Ent>
@@ -346,6 +352,12 @@ Body *EntityCollectionImpl<Ent>::getEntityBodyFromEntry(GenericEntityEntry *entr
 	}
 
 	return nullptr;
+}
+
+template<typename Ent>
+GenericEntityEntry *EntityCollectionImpl<Ent>::getEntryFromID(uint64_t id)
+{
+	return idToSlot_.at(id).entry;
 }
 
 template<typename Ent>
@@ -394,6 +406,8 @@ void EntityCollectionImpl<Ent>::serialize(
 				warn << "Failed to open " << path << '!';
 			}
 		}
+
+		i += 1;
 	});
 }
 
@@ -410,19 +424,17 @@ void EntityCollectionImpl<Ent>::deserialize(
 	hasTicked_ = false;
 
 	for (auto entity: r.getEntities()) {
-		auto [index, entry] = alloc_.alloc(ctx);
-		entry->id = entity.getId();
-		currentEntry_ = entry;
+		auto entry = allocEntity(entity.getId(), ctx);
 
 		auto data = entity.getData();
 		kj::ArrayInputStream stream(data);
 		capnp::PackedMessageReader reader(stream);
 		try {
+			currentEntry_ = entry;
 			entry->get().deserialize(ctx, reader);
 		} catch (std::exception &ex) {
 			warn << "Failed to deserialize " << name_ << " entity: " << ex.what();
-			entry->id = 0;
-			alloc_.erase(index);
+			erase(ctx, EntityRef(this, entry));
 		}
 	}
 
@@ -514,6 +526,8 @@ void EntityCollectionImpl<Ent>::deserializeUpdates(
 			warn << "Failed to deserialize " << name_ << " entity: " << ex.what();
 		}
 	}
+
+	currentEntry_ = nullptr;
 }
 
 }

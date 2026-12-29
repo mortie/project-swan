@@ -371,7 +371,6 @@ static void onGrowableWorldTick(Swan::Ctx &ctx, Swan::TilePos pos)
 	}
 
 	auto &tile = ctx.plane.tiles().get(pos);
-	Swan::info << "Next is " << tile.more->next;
 	ctx.plane.tiles().setID(pos, tile.more->next);
 }
 
@@ -405,7 +404,6 @@ void registerGrowable(Swan::Mod &mod, int count, Swan::Tile::Builder growingBuil
 	}
 
 	grownBuilder.baseOffset = count - 1;
-	Swan::info << "Register growable: " << grownBuilder.name << " with image " << grownBuilder.image;
 	mod.registerTile(std::move(grownBuilder));
 }
 

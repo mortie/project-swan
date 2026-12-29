@@ -430,6 +430,8 @@ void Game::drawPerfMenu()
 		"Fluid updates: %d, particles: %d",
 		fluids.numUpdates(), fluids.numParticles());
 
+	ImGui::Text("Viewport size: %dx%d", cam_.size.x, cam_.size.y);
+
 	ImGui::Separator();
 
 	ImGui::Text("Entity update: %.2fms avg / %.2fms max",

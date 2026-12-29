@@ -77,7 +77,6 @@ static void onFramebufferSizeChanged(AppState *state)
 		width != state->windowWidth ||
 		height != state->windowHeight);
 	if (sizeChanged) {
-		Swan::info << "Viewport size: " << width << 'x' << height;
 		glViewport(0, 0, width, height);
 		state->windowWidth = width;
 		state->windowHeight = height;

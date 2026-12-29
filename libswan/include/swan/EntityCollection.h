@@ -31,7 +31,11 @@ public:
 		id_(entry->id),
 		coll_(coll),
 		entry_(entry)
-	{}
+	{
+		assert(coll);
+		assert(entry);
+		assert(id_ > 0);
+	}
 
 	bool exists() const { return entry_ && id_ == entry_->id; };
 	operator bool() const { return exists(); }
@@ -65,7 +69,7 @@ private:
 	// or their initial values
 	uint64_t id_ = 0;
 	EntityCollection *coll_ = nullptr;
-	GenericEntityEntry *entry_;
+	GenericEntityEntry *entry_ = nullptr;
 
 	friend std::hash<EntityRef>;
 };
@@ -106,6 +110,7 @@ public:
 
 	virtual Entity *getEntityFromEntry(GenericEntityEntry *entry) = 0;
 	virtual Body *getEntityBodyFromEntry(GenericEntityEntry *entry) = 0;
+	virtual GenericEntityEntry *getEntryFromID(uint64_t id) = 0;
 
 	virtual void serialize(
 		Ctx &ctx, proto::EntitySystem::Collection::Builder w) = 0;
