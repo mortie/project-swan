@@ -99,12 +99,11 @@ install_subdir(
 executable(
   'libswan_test',
   'test/lib/test.cc',
-  #'test/EntityCollectionImpl.t.cc',
+  'test/EntityCollectionImpl.t.cc',
   'test/ItemStack.t.cc',
   'test/KeyValueStore.t.cc',
   'test/rle.t.cc',
   'test/SlotAllocator.t.cc',
-  swan_proto,
   dependencies: [libswan, libcapnp, libkj],
   include_directories: 'include/swan',
 )

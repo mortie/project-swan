@@ -13,7 +13,7 @@ TEST("Insert and remove") {
 	expecteq(a.getValue(index), 123);
 	expecteq(a.size(), 1);
 
-	a.free(index);
+	a.erase(index);
 	expecteq(a.size(), 0);
 }
 

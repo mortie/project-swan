@@ -152,7 +152,7 @@ void EntityCollectionImpl<Ent>::eraseSlot(Ctx &ctx, Slot slot)
 	}
 
 	slot.entry->id = 0;
-	alloc_.free(slot.index);
+	alloc_.erase(slot.index);
 	idToSlot_.erase(slot.entry->id);
 }
 
@@ -315,8 +315,12 @@ void EntityCollectionImpl<Ent>::draw(Ctx &ctx, Cygnet::Renderer &rnd)
 template<typename Ent>
 void EntityCollectionImpl<Ent>::erase(Ctx &ctx, EntityRef ref)
 {
-	// TODO
-	abort();
+    if (!ref) {
+        return;
+    }
+
+    assert(ref.collection() == this);
+    eraseSlot(ctx, idToSlot_[ref.id()]);
 }
 
 template<typename Ent>
@@ -418,7 +422,7 @@ void EntityCollectionImpl<Ent>::deserialize(
 		} catch (std::exception &ex) {
 			warn << "Failed to deserialize " << name_ << " entity: " << ex.what();
 			entry->id = 0;
-			alloc_.free(index);
+			alloc_.erase(index);
 		}
 	}
 

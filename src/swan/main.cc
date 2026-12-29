@@ -6,7 +6,6 @@
 #include <cstdlib>
 #include <memory>
 #include <random>
-#include <sstream>
 #include <unistd.h>
 #include <stdlib.h>
 #include <vector>
@@ -54,6 +53,7 @@ struct AppState {
 
 static void onFramebufferSizeChanged(AppState *state)
 {
+#ifndef SWAN_HEADLESS
 	float pixelRatio = SDL_GetWindowDisplayScale(state->window.get());
 	if (state->pixelRatio != pixelRatio) {
 		Swan::info << "Window DPI scale: " << pixelRatio;
@@ -83,6 +83,7 @@ static void onFramebufferSizeChanged(AppState *state)
 		state->windowHeight = height;
 		state->game->onViewportSize(width, height);
 	}
+#endif
 }
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
@@ -90,8 +91,12 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 	auto state = new AppState();
 	*appstate = (void *)state;
 
+#ifdef SWAN_HEADLESS
+	if (!SDL_Init(0)) {
+#else
 	if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
-		Swan::panic << "Failed to create window: " << SDL_GetError();
+#endif
+		Swan::panic << "Failed to initialize SDL: " << SDL_GetError();
 		return SDL_APP_FAILURE;
 	}
 
@@ -176,7 +181,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 #ifdef SWAN_HEADLESS
 	if (multiplayer.host != "") {
 		Swan::panic << "Can't join a server in headless mode.";
-		return 1;
+		return SDL_APP_FAILURE;
 	}
 
 	Swan::info << "Running in headless mode.";
@@ -312,6 +317,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 
 SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
 {
+#ifndef SWAN_HEADLESS
 	auto state = (AppState *)appstate;
 	ImGui_ImplSDL3_ProcessEvent(event);
 	auto &io = ImGui::GetIO();
@@ -370,6 +376,9 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
 	default:
 		return SDL_APP_CONTINUE;
 	}
+#else
+	return SDL_APP_CONTINUE;
+#endif
 }
 
 SDL_AppResult SDL_AppIterate(void *appstate)

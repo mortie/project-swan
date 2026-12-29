@@ -4,7 +4,6 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <type_traits>
 #include <utility>
 #include <vector>
 #include <memory>
@@ -12,22 +11,46 @@
 namespace Swan {
 namespace SlotAllocatorDetail {
 
+// -Wchanges-meaning triggers every time we do something like
+// using Iterator = Iterator<T>.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpragmas"
+#pragma GCC diagnostic ignored "-Wunknown-warning-option"
+#pragma GCC diagnostic ignored "-Wchanges-meaning"
+
 using Index = uint32_t;
 constexpr Index NULL_INDEX = ~(Index)0;
 
 template<typename T>
 struct DefaultEntry {
-	std::aligned_storage<sizeof(T), alignof(T)> data;
+	union Data {
+		Data() {}
+		~Data() {}
+		T value;
+	};
+
+	Data data;
 
 	template<typename ...Args>
-	void create(Args &&...args) { new (&data) T(std::forward<Args>(args)...); }
-	void destroy() { get().~T(); }
-	T &get() { return *std::launder<T>((T *)&data); }
+	void create(Args &&...args) { new (&data.value) T(std::forward<Args>(args)...); }
+	void destroy() { data.value.~T(); }
+	T &get() { return data.value; }
 };
+
+constexpr size_t computeChunkSize(size_t entrySize)
+{
+	if (entrySize > 4 * 1024)  return 1;
+	if (entrySize > 2 * 1024)  return 2;
+	if (entrySize > 1 * 1024)  return 4;
+	if (entrySize > 512)  return 8;
+	if (entrySize > 256)  return 16;
+	if (entrySize > 128)  return 32;
+	return 64;
+}
 
 template<typename T>
 struct DefaultSpec {
-	static constexpr size_t CHUNK_SIZE = 128;
+	static constexpr size_t CHUNK_SIZE = computeChunkSize(sizeof(T));
 	using Entry = DefaultEntry<T>;
 };
 
@@ -72,7 +95,7 @@ public:
 
 	template<typename ...Args>
 	std::pair<Index, Entry *> alloc(Args &&...args);
-	void free(Index index);
+	void erase(Index index);
 
 	Entry *get(Index index) { return &getSlot(index)->entry; }
 	T &getValue(Index index) { return getSlot(index)->entry.get(); }
@@ -151,7 +174,7 @@ SlotAllocator<T, Spec>::alloc(Args &&...args)
 }
 
 template<typename T, typename Spec>
-void SlotAllocator<T, Spec>::free(Index index)
+void SlotAllocator<T, Spec>::erase(Index index)
 {
 	assert(index != NULL_INDEX);
 	Slot *slot = getSlot(index);
@@ -183,7 +206,9 @@ void SlotAllocator<T, Spec>::clear()
 		used_ = slot->next;
 		slot->prev = NULL_INDEX;
 		slot->next = free_;
-		getSlot(free_)->prev = index;
+		if (free_ != NULL_INDEX) {
+    		getSlot(free_)->prev = index;
+		}
 		free_ = index;
 	}
 	size_ = 0;
@@ -215,6 +240,8 @@ SlotAllocator<T, Spec>::getSlot(Index index)
 	Index offset =  index % Spec::CHUNK_SIZE;
 	return &(*chunks_[chunk])[offset];
 }
+
+#pragma GCC diagnostic pop
 
 }
 

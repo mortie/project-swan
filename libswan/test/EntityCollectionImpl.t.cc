@@ -32,11 +32,12 @@ public:
 using Coll = EntityCollectionImpl<TestEntity>;
 
 namespace {
-__attribute__((noinline, optnone))
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wattributes"
+#pragma GCC diagnostic ignored "-Wnull-dereference"
+__attribute__((noinline, optnone, optimize("O0")))
 Ctx &nullContext()
 {
-	#pragma GCC diagnostic push
-	#pragma GCC diagnostic ignored "-Wnull-dereference"
 	// This is naughty and technically UB.
 	// However nothing we do *actually* requires accessing anything on the context,
 	// and constructing a proper Swan context involves a whole lot of machinery.
@@ -44,6 +45,7 @@ Ctx &nullContext()
 	return *(Ctx *)nullptr;
 	#pragma GCC diagnostic pop
 }
+#pragma GCC diagnostic pop
 }
 
 TEST("Basic insert/erase")

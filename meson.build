@@ -152,6 +152,7 @@ if get_option('swan_cxx_is_mingw')
 else
   swanbuild_args += '-DSWAN_CXX_IS_MINGW=0'
 endif
+swanbuild_args += '-DSWAN_OPTIMIZATION_FLAG="-O' + get_option('optimization') + '"'
 
 # This is needed to work around Meson + GNU linker weirdness:
 # https://github.com/mesonbuild/meson/issues/6036
