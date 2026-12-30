@@ -36,6 +36,7 @@ if has_ffmpeg
 endif
 
 libswan = declare_dependency(
+  sources: [swan_proto, multiplayer_proto],
   include_directories: ['include', '.'],
   dependencies: [
     common, libcygnet, libsdl, libcapnp,
