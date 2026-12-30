@@ -16,24 +16,18 @@ ItemStackEntity::ItemStackEntity(Swan::Ctx &ctx):
 {}
 
 ItemStackEntity::ItemStackEntity(Swan::Ctx &ctx, Swan::Vec2 pos, Swan::ItemStack stack):
-	ItemStackEntity(ctx)
-{
-	physicsBody_.body.pos = pos;
-	physicsBody_.vel += Swan::Vec2{
+	ItemStackEntity(ctx, pos, Swan::Vec2{
 		Swan::randfloat(-2.3, 2.3),
 		Swan::randfloat(-2.3, -1.2),
-	};
-	stack_ = std::move(stack);
-	updateLight(ctx);
-	resolveSoak(ctx);
-}
+	}, stack)
+{}
 
 ItemStackEntity::ItemStackEntity(
 	Swan::Ctx &ctx, Swan::Vec2 pos, Swan::Vec2 vel, Swan::ItemStack stack):
 	ItemStackEntity(ctx)
 {
 	physicsBody_.body.pos = pos;
-	physicsBody_.vel += vel;
+	physicsBody_.vel = vel;
 	stack_ = std::move(stack);
 	updateLight(ctx);
 	resolveSoak(ctx);
@@ -89,11 +83,11 @@ void ItemStackEntity::tick(Swan::Ctx &ctx, float dt)
 				ctx.plane.entities().despawn(ctx.plane.entities().current());
 				for (int i = 0; i < soak_->output.count(); ++i) {
 					auto vel = Swan::Vec2(
-						Swan::randfloat(-1, 1),
-						Swan::randfloat(-0.5, -0.2));
+						Swan::randfloat(-0.5, 0.5),
+						Swan::randfloat(-3.5, -2.2));
 					Swan::ItemStack stack(soak_->output.item(), 1);
 					ctx.plane.entities().spawn<ItemStackEntity>(
-						physicsBody_.body.pos, vel, stack);
+						physicsBody_.body.center(), vel, stack);
 				}
 			}
 		}
