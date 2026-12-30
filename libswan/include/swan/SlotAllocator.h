@@ -11,13 +11,6 @@
 namespace Swan {
 namespace SlotAllocatorDetail {
 
-// -Wchanges-meaning triggers every time we do something like
-// using Iterator = Iterator<T>.
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wpragmas"
-#pragma GCC diagnostic ignored "-Wunknown-warning-option"
-#pragma GCC diagnostic ignored "-Wchanges-meaning"
-
 using Index = uint32_t;
 constexpr Index NULL_INDEX = ~(Index)0;
 
@@ -67,14 +60,14 @@ class SlotAllocator;
 template<typename T, typename Spec>
 class Iterator {
 public:
-	using Entry = Spec::Entry;
+	using EntryT = Spec::Entry;
 
 	Iterator(SlotAllocator<T, Spec> *alloc, Index index):
 		alloc_(alloc),
 		index_(index)
 	{}
 
-	Entry &operator*();
+	EntryT &operator*();
 	Iterator &operator++();
 
 	friend bool operator==(const Iterator &a, const Iterator &b)
@@ -90,22 +83,22 @@ private:
 template<typename T, typename Spec>
 class SlotAllocator {
 public:
-	using Entry = Spec::Entry;
-	using Iterator = Iterator<T, Spec>;
+	using EntryT = Spec::Entry;
+	using IteratorT = Iterator<T, Spec>;
 
 	template<typename ...Args>
-	std::pair<Index, Entry *> alloc(Args &&...args);
+	std::pair<Index, EntryT *> alloc(Args &&...args);
 	void erase(Index index);
 
 	template<typename Func>
-	std::pair<Index, Entry *> allocCustomInit(Func func);
+	std::pair<Index, EntryT *> allocCustomInit(Func func);
 
-	Entry *get(Index index) { return &getSlot(index)->entry; }
+	EntryT *get(Index index) { return &getSlot(index)->entry; }
 	T &getValue(Index index) { return getSlot(index)->entry.get(); }
 	size_t size() { return size_; }
 
-	Iterator begin() { return Iterator(this, used_); }
-	Iterator end() { return Iterator(this, NULL_INDEX); }
+	IteratorT begin() { return IteratorT(this, used_); }
+	IteratorT end() { return IteratorT(this, NULL_INDEX); }
 
 	void clear();
 
@@ -137,22 +130,22 @@ public:
 #endif
 
 private:
-	using Slot = Slot<Entry>;
-	using Chunk = std::array<Slot, Spec::CHUNK_SIZE>;
+	using SlotT = Slot<EntryT>;
+	using ChunkT = std::array<SlotT, Spec::CHUNK_SIZE>;
 
 	void allocChunk();
-	Slot *getSlot(Index index);
+	SlotT *getSlot(Index index);
 
-	std::vector<std::unique_ptr<Chunk>> chunks_;
+	std::vector<std::unique_ptr<ChunkT>> chunks_;
 	Index free_ = NULL_INDEX;
 	Index used_ = NULL_INDEX;
 	size_t size_ = 0;
 
-	friend Iterator;
+	friend IteratorT;
 };
 
 template<typename T, typename Spec>
-Iterator<T, Spec>::Entry &
+Iterator<T, Spec>::EntryT &
 Iterator<T, Spec>::operator*()
 {
 	return *alloc_->get(index_);
@@ -168,17 +161,17 @@ Iterator<T, Spec>::operator++()
 
 template<typename T, typename Spec>
 template<typename ...Args>
-std::pair<Index, typename SlotAllocator<T, Spec>::Entry *>
+std::pair<Index, typename SlotAllocator<T, Spec>::EntryT *>
 SlotAllocator<T, Spec>::alloc(Args &&...args)
 {
-	return allocCustomInit([&](Index index, Entry *entry) {
+	return allocCustomInit([&](Index index, EntryT *entry) {
 		entry->create(std::forward<Args>(args)...);
 	});
 }
 
 template<typename T, typename Spec>
 template<typename Func>
-std::pair<Index, typename SlotAllocator<T, Spec>::Entry *>
+std::pair<Index, typename SlotAllocator<T, Spec>::EntryT *>
 SlotAllocator<T, Spec>::allocCustomInit(Func initFunc)
 {
 	if (free_ == NULL_INDEX) [[unlikely]] {
@@ -187,7 +180,7 @@ SlotAllocator<T, Spec>::allocCustomInit(Func initFunc)
 	assert(free_ != NULL_INDEX);
 
 	Index slotIndex = free_;
-	Slot *slot = getSlot(slotIndex);
+	SlotT *slot = getSlot(slotIndex);
 	assert(slot->prev == NULL_INDEX);
 
 	// Call the constructor before modifying the data structure.
@@ -203,7 +196,7 @@ SlotAllocator<T, Spec>::allocCustomInit(Func initFunc)
 	slot->prev = NULL_INDEX;
 	slot->next = used_;
 	if (used_ != NULL_INDEX) {
-		Slot *usedSlot = getSlot(used_);
+		SlotT *usedSlot = getSlot(used_);
 		assert(usedSlot->prev == NULL_INDEX);
 		usedSlot->prev = slotIndex;
 	}
@@ -217,7 +210,7 @@ template<typename T, typename Spec>
 void SlotAllocator<T, Spec>::erase(Index index)
 {
 	assert(index != NULL_INDEX);
-	Slot *slot = getSlot(index);
+	SlotT *slot = getSlot(index);
 	if (used_ == index) {
 		used_ = slot->next;
 	}
@@ -244,7 +237,7 @@ void SlotAllocator<T, Spec>::clear()
 {
 	while (used_ != NULL_INDEX) {
 		Index index = used_;
-		Slot *slot = getSlot(index);
+		SlotT *slot = getSlot(index);
 		slot->entry.destroy();
 		used_ = slot->next;
 		slot->prev = NULL_INDEX;
@@ -263,8 +256,8 @@ void SlotAllocator<T, Spec>::allocChunk()
 	assert(free_ == NULL_INDEX);
 
 	Index base = chunks_.size() * Spec::CHUNK_SIZE;
-	chunks_.push_back(std::make_unique<Chunk>());
-	Chunk &chunk = *chunks_.back();
+	chunks_.push_back(std::make_unique<ChunkT>());
+	ChunkT &chunk = *chunks_.back();
 	for (Index i = 0; i < Spec::CHUNK_SIZE; ++i) {
 		chunk[i].prev = base + i - 1;
 		chunk[i].next = base + i + 1;
@@ -275,7 +268,7 @@ void SlotAllocator<T, Spec>::allocChunk()
 }
 
 template<typename T, typename Spec>
-SlotAllocator<T, Spec>::Slot *
+SlotAllocator<T, Spec>::SlotT *
 SlotAllocator<T, Spec>::getSlot(Index index)
 {
 	assert(index != NULL_INDEX);
@@ -283,8 +276,6 @@ SlotAllocator<T, Spec>::getSlot(Index index)
 	Index offset =  index % Spec::CHUNK_SIZE;
 	return &(*chunks_[chunk])[offset];
 }
-
-#pragma GCC diagnostic pop
 
 }
 

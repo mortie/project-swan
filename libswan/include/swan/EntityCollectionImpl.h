@@ -78,7 +78,7 @@ private:
 
 	struct Slot {
 		SlotAllocatorDetail::Index index = 0;
-		Alloc::Entry *entry = nullptr;
+		Alloc::EntryT *entry = nullptr;
 	};
 
 	template<typename ...Args>
