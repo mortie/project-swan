@@ -106,7 +106,6 @@ public:
 	std::unique_ptr<GameServer> server_;
 
 	bool paused_ = false;
-	bool shouldQuit_ = false;
 
 	bool tickInProgress_ = false;
 	RTDeadline tickDeadline_{2.0 / 1000};

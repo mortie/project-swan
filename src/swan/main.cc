@@ -437,6 +437,10 @@ SDL_AppResult SDL_AppIterate(void *appstate)
 	SDL_GL_SwapWindow(state->window.get());
 #endif
 
+	if (state->game->shouldQuit_) {
+		return SDL_APP_SUCCESS;
+	}
+
 	return SDL_APP_CONTINUE;
 }
 
