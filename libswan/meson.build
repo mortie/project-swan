@@ -62,6 +62,7 @@ libswan = declare_dependency(
     'src/FrameRecorder.cc',
     'src/Game.cc',
     'src/GameServer.cc',
+    'src/GameWindow.cc',
     'src/InputHandler.cc',
     'src/ItemStack.cc',
     'src/KeyValueStore.cc',

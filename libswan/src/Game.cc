@@ -27,6 +27,7 @@
 #include "swan.capnp.h"
 #include "Game.h"
 #include "GameServer.h"
+#include "GameWindow.h"
 
 #include "traits/InventoryTrait.h"
 #include "EntityCollectionImpl.h" // IWYU pragma: keep
@@ -47,7 +48,8 @@ static std::string formatNow()
 	return s;
 }
 
-Game::Game(std::function<bool()> recompileMods, HashMap<ModInfo> mods):
+Game::Game(GameWindow *win, std::function<bool()> recompileMods, HashMap<ModInfo> mods):
+	window_(win),
 	recompileMods_(std::move(recompileMods)),
 	mods_(std::move(mods))
 {
@@ -484,6 +486,16 @@ void Game::draw()
 			paused_ = false;
 		}
 
+		if (window_->fullscreen()) {
+			if (ImGui::Button("Exit Fullscreen", size)) {
+				window_->toggleFullscreen();
+			}
+		} else {
+			if (ImGui::Button("Fullscreen", size)) {
+				window_->toggleFullscreen();
+			}
+		}
+
 		if (ImGui::Button("Save and Quit", size)) {
 			// The main function will automatically save
 			shouldQuit_ = true;
@@ -689,6 +701,10 @@ void Game::update(float dt)
 
 	if (uiActivateAction_) {
 		gui_.triggerActivate();
+	}
+
+	if (uiFullscreenToggle_) {
+		window_->toggleFullscreen();
 	}
 
 	perf_.updateCount += 1;
@@ -1107,6 +1123,12 @@ void Game::initInputHandler()
 		.defaultInputs = {"axis:RIGHT_Y"},
 	});
 
+	actions.push_back({
+		.name = "@::ui-fullscreen-toggle",
+		.kind = ActionKind::ONESHOT,
+		.defaultInputs = {"key:F11"},
+	});
+
 	for (auto &mod: world_->data().mods_) {
 		for (auto action: mod.mod_->actions_) {
 			action.name = cat(mod.name(), "::", action.name);
@@ -1124,6 +1146,7 @@ void Game::initInputHandler()
 	uiActivateAction_ = inputHandler_.action("@::ui-activate");
 	uiModAction_ = inputHandler_.action("@::ui-mod");
 	uiCameraZoomAction_ = inputHandler_.action("@::ui-camera-zoom");
+	uiFullscreenToggle_ = inputHandler_.action("@::ui-fullscreen-toggle");
 }
 
 void Game::initCommandHandler()

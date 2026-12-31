@@ -17,7 +17,8 @@ namespace Swan {
 
 static constexpr float TICK_DELTA = 1.0 / TICK_RATE;
 
-MPGame::MPGame(std::function<bool()> recompileMods, HashMap<ModInfo> mods):
+MPGame::MPGame(GameWindow *win, std::function<bool()> recompileMods, HashMap<ModInfo> mods):
+	window_(win),
 	recompileMods_(recompileMods),
 	mods_(std::move(mods))
 {}

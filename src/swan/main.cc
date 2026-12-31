@@ -27,6 +27,7 @@
 #include <swan/assets.h>
 #include <swan/GameIO.h>
 #include <swan/MPGame.h>
+#include <swan/GameWindow.h>
 
 #include "../swan-build/build.h"
 
@@ -40,6 +41,7 @@ struct AppState {
 	bool framebufferSizeDirty = true;
 
 	Swan::CPtr<SDL_Window, SDL_DestroyWindow> window;
+	Swan::GameWindow gameWin;
 	SDL_GLContext glContext;
 	steady_clock::time_point prevFrameTime;
 
@@ -227,6 +229,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 		return SDL_APP_FAILURE;
 	}
 
+	state->gameWin.setWindow(state->window.get());
+
 	state->glContext = SDL_GL_CreateContext(state->window.get());
 	if (!state->glContext) {
 		Swan::panic << "Failed to create GL context: " << SDL_GetError();
@@ -267,7 +271,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 	// Create the game and mod list
 	if (multiplayer.host != "") {
 		Swan::info << "Connecting to multiplayer host: " << multiplayer.host << ":" << multiplayer.port;
-		auto ptr = std::make_unique<Swan::MPGame>(compileMods, mods);
+		auto ptr = std::make_unique<Swan::MPGame>(&state->gameWin, compileMods, mods);
 		ptr->connect(std::move(multiplayer));
 		state->game = std::move(ptr);
 	} else {
@@ -276,7 +280,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 			return SDL_APP_FAILURE;
 		}
 
-		auto ptr = std::make_unique<Swan::Game>(compileMods, mods);
+		auto ptr = std::make_unique<Swan::Game>(&state->gameWin, compileMods, mods);
 
 		// Load or create world
 		if (std::filesystem::exists(worldPath)) {

@@ -15,9 +15,11 @@
 
 namespace Swan {
 
+class GameWindow;
+
 class MPGame final: public GameIO {
 public:
-	MPGame(std::function<bool()> recompileMods, HashMap<ModInfo> mods);
+	MPGame(GameWindow *window, std::function<bool()> recompileMods, HashMap<ModInfo> mods);
 
 	MPGame *clientSide() override { return this; }
 	EntityRef localPlayer() override { return player_; }
@@ -60,6 +62,7 @@ private:
 	Cygnet::RenderCamera cam_{.zoom = 1.0 / 8};
 	Cygnet::RenderCamera uiCam_{.zoom = 1.0 / 16};
 
+	GameWindow *window_;
 	std::function<bool()> recompileMods_;
 	HashMap<ModInfo> mods_;
 

@@ -22,10 +22,11 @@
 namespace Swan {
 
 class GameServer;
+class GameWindow;
 
 class Game final: public GameIO {
 public:
-	Game(std::function<bool()> recompileMods, HashMap<ModInfo> mods);
+	Game(GameWindow *window, std::function<bool()> recompileMods, HashMap<ModInfo> mods);
 	~Game();
 
 	struct PlayerData {
@@ -123,6 +124,7 @@ public:
 	Action uiActivateAction_;
 	Action uiModAction_;
 	Action uiCameraZoomAction_;
+	Action uiFullscreenToggle_;
 
 	std::vector<CommandSet> commandSets_;
 
@@ -153,6 +155,7 @@ private:
 	InputHandler inputHandler_;
 
 	double didScroll_ = 0;
+	GameWindow *window_;
 	std::function<bool()> recompileMods_;
 	HashMap<ModInfo> mods_;
 	std::vector<std::string> modPaths_;
