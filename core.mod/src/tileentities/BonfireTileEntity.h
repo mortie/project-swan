@@ -13,6 +13,7 @@ public:
 	enum class CrucibleKind {
 		EMPTY = 0,
 		WATER = 1,
+		PULP = 2,
 	};
 
 	Swan::TileEntity &get(TileEntityTrait::Tag) override
@@ -29,9 +30,10 @@ public:
 	void serialize(Swan::Ctx &ctx, capnp::MessageBuilder &mb) override;
 	void deserialize(Swan::Ctx &ctx, capnp::MessageReader &mr) override;
 
-	void onDespawn(Swan::Ctx &ctx) override { evacuateCrucible(ctx); }
+	void onDespawn(Swan::Ctx &ctx) override { dropCrucible(ctx); }
 
 	void activateCrucible(Swan::Ctx &ctx, Swan::ItemStack &stack);
+	void dropCrucible(Swan::Ctx &ctx);
 	void evacuateCrucible(Swan::Ctx &ctx);
 
 	void setCrucibleKind(CrucibleKind kind, int fill = 0)

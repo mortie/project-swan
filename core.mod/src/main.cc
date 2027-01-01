@@ -191,7 +191,18 @@ public:
 			},
 		});
 
-		registerGrowable(*this, 5, Swan::Tile::Builder {
+		registerTile({
+			.name = "pulp",
+			.image = "@::invalid",
+			.isSolid = false,
+			.onSpawn = +[](Swan::Ctx &ctx, Swan::TilePos pos) {
+				ctx.plane.tiles().setIDWithoutUpdate(pos, Swan::WorldData::AIR_TILE_ID);
+				ctx.plane.fluids().setInTile(pos, ctx.world.getFluid("core::pulp").id);
+				return true;
+			},
+		});
+
+	registerGrowable(*this, 5, Swan::Tile::Builder {
 			.name = "potato-bush",
 			.image = "core::tiles/flora/potato-bush",
 			.isSolid = false,
@@ -233,9 +244,11 @@ public:
 		registerBucket(*this);
 		registerBucketFluid(*this, "water");
 		registerBucketFluid(*this, "oil");
+		registerBucketFluid(*this, "pulp");
 
 		registerCrucible(*this);
 		registerCrucibleFluid(*this, "water");
+		registerCrucibleFluid(*this, "pulp");
 
 		registerItem({
 			.name = "axe",
@@ -355,6 +368,12 @@ public:
 			.fg = {0.05, 0.02, 0.0, 0.95},
 			.bg = {0.05, 0.02, 0.0, 1},
 			.density = 1.5,
+		});
+		registerFluid({
+			.name = "pulp",
+			.fg = {0.97, 0.96, 0.8, 0.95},
+			.bg = {0.97, 0.96, 0.8, 1},
+			.density = 1.2,
 		});
 
 		registerRecipeKind("crafting");

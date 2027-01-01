@@ -3,6 +3,7 @@
 #include "entities/ItemStackEntity.h"
 #include "world/util.h"
 #include "data/sounds.h"
+#include "data/tiles.h"
 
 namespace CoreMod {
 
@@ -205,14 +206,22 @@ void BonfireTileEntity::tickCrucible(Swan::Ctx &ctx, float dt)
 
 	progress.timer -= dt * temperature;
 	if (progress.timer <= 0) {
-		float dir = Swan::randfloat() > 0.5 ? 1 : -1;
-		while (!progress.output.empty()) {
-			ctx.plane.entities().spawn<ItemStackEntity>(
-				center,
-				Swan::Vec2{(Swan::randfloat() * 2 + 1) * dir, -7},
-				progress.output.take(1));
-			dir *= -1;
+		if (progress.output.item()->name == "core::pulp") {
+			// Special case: if the output is pulp,
+			// transform this into a bonfire with a pulp crucible
+			ctx.plane.tiles().setID(tileEntity_.pos, tiles::bonfire__pulpCrucibled);
+			crucible_.kind = CrucibleKind::PULP;
+		} else {
+			float dir = Swan::randfloat() > 0.5 ? 1 : -1;
+			while (!progress.output.empty()) {
+				ctx.plane.entities().spawn<ItemStackEntity>(
+					center,
+					Swan::Vec2{(Swan::randfloat() * 2 + 1) * dir, -7},
+					progress.output.take(1));
+				dir *= -1;
+			}
 		}
+
 		crucible_.items.clear();
 		crucible_.itemCounts.clear();
 		crucible_.progress.reset();
@@ -288,6 +297,8 @@ void BonfireTileEntity::activateCrucible(Swan::Ctx &ctx, Swan::ItemStack &stack)
 	case CrucibleKind::WATER:
 		recipeKind = "core::boiling";
 		break;
+	case CrucibleKind::PULP:
+		return;
 	}
 
 	bool compatible = false;
@@ -334,6 +345,32 @@ void BonfireTileEntity::activateCrucible(Swan::Ctx &ctx, Swan::ItemStack &stack)
 	crucible_.items.push_back(it.item());
 	crucible_.itemCounts[it.item()] += 1;
 }
+
+void BonfireTileEntity::dropCrucible(Swan::Ctx &ctx)
+{
+	evacuateCrucible(ctx);
+
+	if (crucible_.fill > 0) {
+		const char *itemKind = nullptr;
+		switch (crucible_.kind) {
+		case CrucibleKind::EMPTY:
+			crucible_.fill = 0;
+			return;
+		case CrucibleKind::WATER:
+			itemKind = "core::water-crucible";
+			break;
+		case CrucibleKind::PULP:
+			itemKind = "core::pulp-crucible";
+			break;
+		}
+
+		auto item = dropItem(ctx, tileEntity_.pos, itemKind);
+		item.as<ItemStackEntity>()->stack().setAttrInt("fill", crucible_.fill);
+		crucible_.kind = CrucibleKind::EMPTY;
+		crucible_.fill = 0;
+	}
+}
+
 
 void BonfireTileEntity::evacuateCrucible(Swan::Ctx &ctx)
 {
