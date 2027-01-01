@@ -1,6 +1,5 @@
 #include "traits/InventoryTrait.h"
 #include "uiutil.h"
-#include "Item.h"
 
 namespace Swan {
 

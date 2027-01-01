@@ -1,14 +1,12 @@
 #pragma once
 
+#include <cassert>
 #include <cstdint>
-#include <optional>
 #include <string>
-#include <string_view>
 #include <typeindex>
 #include <functional>
 #include <stdint.h>
 
-#include "SlotAllocator.h"
 #include "common.h"
 #include "Entity.h"
 #include "traits/BodyTrait.h"

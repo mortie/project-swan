@@ -3,8 +3,6 @@
 #include <memory>
 #include <swan/swan.h>
 
-#include "core_mod.capnp.h"
-
 namespace CoreMod {
 
 class ItemStackEntity final: public Swan::Entity,

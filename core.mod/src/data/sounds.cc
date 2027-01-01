@@ -1,4 +1,4 @@
-#include "sprites.h"
+#include "sounds.h"
 
 namespace CoreMod::sounds {
 

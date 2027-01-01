@@ -2,7 +2,7 @@
 
 #include "Item.h"
 #include "KeyValueStore.h"
-#include "World.h"
+#include "WorldData.h"
 
 namespace Swan {
 

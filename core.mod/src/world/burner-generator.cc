@@ -1,10 +1,8 @@
 #include "world/burner-generator.h"
-#include "bonfire.h"
 
 #include "entities/PlayerEntity.h"
 #include "util.h"
 #include "tileentities/BurnerGeneratorTileEntity.h"
-#include "data/tiles.h"
 
 namespace CoreMod {
 

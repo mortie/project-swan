@@ -1,7 +1,7 @@
 #pragma once
 
 #include <swan/swan.h>
-#include "PerlinNoise.hpp"
+
 #include "worldgen/WGContext.h"
 #include "worldgen/WorldArea.h"
 #include "data/tiles.h"

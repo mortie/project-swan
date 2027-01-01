@@ -1,7 +1,6 @@
 #include "inputmaps/mouse.h"
 #include <swan/HashMap.h>
 #include <unordered_map>
-#include <string>
 
 namespace Swan {
 

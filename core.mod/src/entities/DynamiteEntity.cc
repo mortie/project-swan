@@ -1,7 +1,5 @@
 #include "DynamiteEntity.h"
 
-#include <cmath>
-
 #include "core_mod.capnp.h"
 #include "world/util.h"
 #include "data/sounds.h"

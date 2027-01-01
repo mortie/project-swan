@@ -1,7 +1,6 @@
 #include "SoundPlayer.h"
 #include "RingBuffer.h"
 #include "swan/log.h"
-#include "swan/util.h"
 
 #include <SDL3/SDL.h>
 #include <thread>

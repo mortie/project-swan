@@ -1,7 +1,6 @@
 #include "inputmaps/buttons.h"
 #include <swan/HashMap.h>
 #include <unordered_map>
-#include <string>
 #include <string_view>
 
 namespace Swan {

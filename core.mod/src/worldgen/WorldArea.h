@@ -1,6 +1,5 @@
 #pragma once
 
-#include <bitset>
 #include <swan/swan.h>
 
 #include "Prefab.h"

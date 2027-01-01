@@ -1,7 +1,6 @@
 #include "Chunk.h"
 
 #include <cstdint>
-#include <optional>
 #include <vector>
 #include <assert.h>
 #include <bit>
@@ -9,9 +8,7 @@
 
 #include <swan/log.h>
 #include <swan/trace.h>
-#include "Clock.h"
-#include "World.h"
-#include "Game.h"
+#include "GameIO.h"
 #include "WorldData.h"
 #include "capnp/message.h"
 #include "capnp/serialize-packed.h"

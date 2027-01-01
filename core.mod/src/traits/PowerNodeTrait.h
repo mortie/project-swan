@@ -1,13 +1,11 @@
 #pragma once
 
-#include "entities/CopperWireEntity.h"
-#include "swan/Entity.h"
-#include "swan/EntityCollection.h"
-#include <optional>
 #include <swan/swan.h>
-#include <type_traits>
+#include <optional>
 #include <vector>
 #include <unordered_set>
+
+#include "core_mod.capnp.h"
 
 namespace CoreMod {
 

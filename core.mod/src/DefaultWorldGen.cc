@@ -4,7 +4,6 @@
 #include "entities/PlayerEntity.h"
 #include "data/tiles.h"
 #include "worldgen/biomes/biomes.h"
-#include "worldgen/wgutil.h"
 #include <cmath>
 #include <limits>
 

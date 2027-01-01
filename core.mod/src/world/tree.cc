@@ -1,4 +1,5 @@
 #include "tree.h"
+
 #include "swan/Tool.h"
 #include "swan/WorldData.h"
 #include "world/seeds.h"
@@ -7,7 +8,6 @@
 #include "worldgen/prefabs/TreeCrown.h"
 
 #include <queue>
-#include <string>
 
 namespace CoreMod {
 

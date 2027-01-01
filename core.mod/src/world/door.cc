@@ -1,4 +1,5 @@
 #include "door.h"
+
 #include "world/util.h"
 #include "data/sounds.h"
 

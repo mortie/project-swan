@@ -1,4 +1,6 @@
 #include "PowerNodeTrait.h"
+
+#include "entities/CopperWireEntity.h"
 #include "traits/PowerSourceTrait.h"
 
 namespace CoreMod {

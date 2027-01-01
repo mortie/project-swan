@@ -10,7 +10,6 @@
 // IWYU pragma: end_exports
 #include <limits.h>
 #include <stdint.h>
-#include <optional>
 
 // Forward declare the Cygnet::Renderer, because lots of functions will need
 // to take a reference to it. It's nicer to not have to include Cygnet::Renderer

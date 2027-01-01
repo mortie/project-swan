@@ -3,7 +3,6 @@
 #include <memory>
 #include <swan/swan.h>
 
-#include "core_mod.capnp.h"
 #include "util/CraftingInventory.h"
 #include "util/InteractionManager.h"
 

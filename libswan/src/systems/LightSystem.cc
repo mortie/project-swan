@@ -1,7 +1,7 @@
 #include "systems/LightSystem.h"
 
 #include "WorldPlane.h"
-#include "World.h"
+#include "WorldData.h"
 
 namespace Swan {
 

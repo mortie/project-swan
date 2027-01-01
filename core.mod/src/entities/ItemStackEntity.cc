@@ -1,6 +1,5 @@
 #include "ItemStackEntity.h"
 #include "core_mod.capnp.h"
-#include "world/util.h"
 
 namespace CoreMod {
 

@@ -1,10 +1,8 @@
 #pragma once
 
-#include "worldgen/Prefab.h"
 #include <swan/swan.h>
 #include <cstdint>
 #include <PerlinNoise.hpp>
-#include <vector>
 
 namespace CoreMod {
 

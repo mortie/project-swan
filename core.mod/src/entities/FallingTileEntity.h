@@ -2,8 +2,6 @@
 
 #include <swan/swan.h>
 
-#include "core_mod.capnp.h"
-
 namespace CoreMod {
 
 class FallingTileEntity final: public Swan::Entity,

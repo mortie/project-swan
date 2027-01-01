@@ -4,7 +4,6 @@
 #include "Game.h"
 #include "capnp/message.h"
 #include "capnp/serialize-packed.h"
-#include "EntityCollectionImpl.h"
 
 namespace Swan {
 

@@ -1,7 +1,6 @@
 #include "KeyValueStore.h"
 
 #include "lib/test.h"
-#include "swan/log.h"
 #include <string_view>
 
 using namespace Swan;

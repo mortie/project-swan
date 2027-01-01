@@ -2,7 +2,6 @@
 
 #include "lib/test.h"
 
-#include <iostream>
 #include <span>
 #include <vector>
 #include <cstring>

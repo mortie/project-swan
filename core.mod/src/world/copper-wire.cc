@@ -1,4 +1,5 @@
 #include "copper-wire.h"
+
 #include "entities/CopperWireEntity.h"
 #include "entities/PlayerEntity.h"
 #include "swan/EntityCollection.h"

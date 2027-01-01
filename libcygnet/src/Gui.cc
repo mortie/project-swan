@@ -1,6 +1,4 @@
 #include "Gui.h"
-#include <iostream>
-#include <vector>
 
 namespace Cygnet {
 

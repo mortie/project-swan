@@ -1,6 +1,5 @@
 #include "SpiderEntity.h"
 #include "core_mod.capnp.h"
-#include "entities/PlayerEntity.h"
 
 #include <stdlib.h>
 

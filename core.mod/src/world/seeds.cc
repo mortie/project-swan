@@ -1,5 +1,4 @@
 #include "world/seeds.h"
-#include <swan/swan.h>
 
 #include "core_mod.capnp.h"
 #include "data/tiles.h"

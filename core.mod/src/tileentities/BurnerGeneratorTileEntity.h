@@ -2,7 +2,6 @@
 
 #include <swan/swan.h>
 
-#include "core_mod.capnp.h"
 #include "swan/ItemStack.h"
 #include "traits/PowerSourceTrait.h"
 #include "traits/PowerNodeTrait.h"

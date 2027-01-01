@@ -1,7 +1,6 @@
 #include "bucket.h"
 
 #include "data/sounds.h"
-#include <swan/swan.h>
 
 namespace CoreMod {
 

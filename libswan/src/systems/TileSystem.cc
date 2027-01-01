@@ -2,8 +2,6 @@
 
 #include "WorldData.h"
 #include "WorldPlane.h"
-#include "World.h"
-#include "GameServer.h"
 #include "EntityCollectionImpl.h" // IWYU pragma: keep
 #include "traits/TileEntityTrait.h"
 

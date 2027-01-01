@@ -3,7 +3,7 @@
 #include <cygnet/Renderer.h>
 
 #include "common.h"
-#include "World.h"
+#include "WorldData.h"
 
 namespace Swan {
 

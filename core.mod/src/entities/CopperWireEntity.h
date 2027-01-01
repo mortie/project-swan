@@ -2,7 +2,6 @@
 
 #include <swan/swan.h>
 
-#include "core_mod.capnp.h"
 #include "swan/EntityCollection.h"
 
 namespace CoreMod {

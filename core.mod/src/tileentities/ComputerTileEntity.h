@@ -4,8 +4,6 @@
 #include <scisa/scisavm.h>
 #include <vector>
 
-#include "core_mod.capnp.h"
-
 namespace CoreMod {
 
 class ComputerTileEntity final: public Swan::Entity,

@@ -1,4 +1,5 @@
 #include "lamps.h"
+
 #include "tileentities/IncandescentLampTileEntity.h"
 #include "world/util.h"
 

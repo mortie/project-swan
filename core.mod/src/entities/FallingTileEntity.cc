@@ -2,7 +2,6 @@
 
 #include "core_mod.capnp.h"
 #include "world/util.h"
-#include <cstdlib>
 
 namespace CoreMod {
 

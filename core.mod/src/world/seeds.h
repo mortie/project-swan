@@ -1,6 +1,5 @@
 #pragma once
 
-#include "swan/common.h"
 #include <swan/swan.h>
 
 namespace CoreMod {
