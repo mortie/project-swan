@@ -48,6 +48,9 @@ public:
 	Entity *operator->() { return get(); }
 	const Entity *operator->() const { return get(); }
 
+	friend bool operator==(const EntityRef &a, const EntityRef &b)
+	{ return a.coll_ == b.coll_ && a.id_ == b.id_; }
+
 	Body *getBody();
 	const Body *getBody() const;
 
@@ -72,6 +75,7 @@ private:
 	GenericEntityEntry *entry_ = nullptr;
 
 	friend std::hash<EntityRef>;
+	friend std::ostream &operator<<(std::ostream &, const EntityRef &);
 };
 
 class EntityCollection {
@@ -142,6 +146,8 @@ inline std::ostream &operator<<(std::ostream &os, const EntityRef &ref)
 {
 	if (ref.exists()) {
 		os << "(EntityRef" << ref.collection()->name() << " #" << ref.id() << ')';
+	} else if (ref.entry_) {
+		os << "(stale EntityRef" << ref.collection()->name() << " #" << ref.id() << ')';
 	} else {
 		os << "(EntityRef nil)";
 	}

@@ -1,7 +1,6 @@
 #include "EntityCollection.h"
 
 #include "WorldPlane.h"
-#include "EntityCollectionImpl.h"
 
 namespace Swan {
 
@@ -24,10 +23,22 @@ const Entity *EntityRef::get() const
 }
 
 Body *EntityRef::getBody()
-{ return coll_->getEntityBodyFromEntry(entry_); }
+{
+	if (!exists()) {
+		return nullptr;
+	}
+
+	return coll_->getEntityBodyFromEntry(entry_);
+}
 
 const Body *EntityRef::getBody() const
-{ return coll_->getEntityBodyFromEntry(entry_); }
+{
+	if (!exists()) {
+		return nullptr;
+	}
+
+	return coll_->getEntityBodyFromEntry(entry_);
+}
 
 void EntityRef::serialize(proto::EntityRef::Builder w)
 {

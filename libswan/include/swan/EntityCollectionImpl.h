@@ -10,8 +10,6 @@
 
 #include <capnp/message.h>
 #include <capnp/serialize-packed.h>
-#include <memory>
-#include <new>
 #include <type_traits>
 #include <unordered_map>
 
